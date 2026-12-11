@@ -11,7 +11,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { prisma } from "@/lib/prisma";
-import { Badge, ButtonLink, Card, SectionTitle } from "@/components/ui";
+import { ButtonLink, Card, SectionTitle } from "@/components/ui";
 import { CategoryIcon } from "@/components/category-icon";
 import { JobCard } from "@/components/job-card";
 
@@ -231,7 +231,9 @@ export default async function HomePage() {
           <SectionTitle title="Comment ça marche" subtitle="Deux parcours, une seule plateforme" />
           <div className="grid gap-6 lg:grid-cols-2">
             <Card className="p-7">
-              <Badge variant="brand">Candidats &amp; prestataires</Badge>
+              <p className="text-sm font-bold uppercase tracking-wide text-brand-700">
+                Candidats &amp; prestataires
+              </p>
               <ol className="mt-5 space-y-4">
                 {[
                   "Créez votre profil en 2 minutes (téléphone +229 requis).",
@@ -253,7 +255,9 @@ export default async function HomePage() {
             </Card>
 
             <Card className="p-7">
-              <Badge variant="gold">Employeurs &amp; clients</Badge>
+              <p className="text-sm font-bold uppercase tracking-wide text-amber-700">
+                Employeurs &amp; clients
+              </p>
               <ol className="mt-5 space-y-4">
                 {[
                   "Publiez une offre salariée ou une mission avec son budget.",
@@ -281,11 +285,7 @@ export default async function HomePage() {
       <section id="escrow" className="bg-brand-950 py-16">
         <div className="container-page grid items-center gap-10 lg:grid-cols-2">
           <div>
-            <Badge variant="gold" className="!bg-gold-500/15 !text-gold-500 !ring-gold-500/30">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              Paiement séquestré (escrow)
-            </Badge>
-            <h2 className="mt-4 text-3xl font-extrabold text-white">
+            <h2 className="text-3xl font-extrabold text-white">
               Zéro impayé. Zéro travail fantôme.
             </h2>
             <p className="mt-4 text-stone-300">

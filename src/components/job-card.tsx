@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Briefcase, MapPin, Star, Wallet } from "lucide-react";
+import { Briefcase, MapPin, Wallet } from "lucide-react";
 import { Badge, Card } from "@/components/ui";
 import { CategoryIcon } from "@/components/category-icon";
 import { formatFcfa, formatSalary } from "@/lib/money";
@@ -22,12 +22,6 @@ export function JobCard({ job }: { job: JobWithRelations }) {
         (job.featured ? "ring-2 ring-gold-500/60" : "")
       }
     >
-      {job.featured ? (
-        <span className="absolute -top-2.5 right-4 inline-flex items-center gap-1 rounded-full bg-gold-500 px-2.5 py-0.5 text-[11px] font-bold text-stone-900 shadow-sm">
-          <Star className="h-3 w-3 fill-stone-900" /> À la une
-        </span>
-      ) : null}
-
       <div className="mb-3 flex items-center justify-between gap-2">
         <Badge variant={isMission ? "gold" : "brand"}>
           {isMission ? <Wallet className="h-3 w-3" /> : <Briefcase className="h-3 w-3" />}
