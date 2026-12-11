@@ -1,0 +1,255 @@
+// Job Express Bénin — schéma Prisma
+// Plateforme unifiée : offres d'emploi (OFFER) + missions avec paiement séquestré (MISSION)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Énumérations
+// ---------------------------------------------------------------------------
+
+enum Role {
+  CANDIDATE // Cherche un emploi / des missions
+  EMPLOYER  // Publie des offres et des missions
+  ADMIN     // Modération et résolution des litiges
+}
+
+enum JobType {
+  OFFER   // Offre d'emploi classique (salariat)
+  MISSION // Mission ponctuelle payée via escrow (mobile money)
+}
+
+enum JobStatus {
+  PUBLISHED
+  IN_PROGRESS // Une mission a un intervenant sélectionné
+  COMPLETED
+  CLOSED
+}
+
+enum ContractType {
+  FULL_TIME
+  PART_TIME
+  CONTRACT
+  INTERNSHIP
+  FREELANCE
+}
+
+enum ExperienceLevel {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+  EXPERT
+}
+
+enum ApplicationStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  WITHDRAWN
+}
+
+enum EscrowStatus {
+  CREATED   // Intervenant accepté, en attente de financement
+  FUNDED    // Fonds bloqués sur la plateforme
+  DISPUTED  // Litige ouvert, arbitrage admin requis
+  RELEASED  // Payé à l'intervenant (frais déduits)
+  REFUNDED  // Rendu au client
+}
+
+enum TxType {
+  ESCROW_DEPOSIT
+  ESCROW_RELEASE
+  ESCROW_REFUND
+  PLATFORM_FEE
+}
+
+enum TxStatus {
+  PENDING
+  COMPLETED
+  FAILED
+}
+
+enum Provider {
+  MTN_MONEY
+  MOOV_MONEY
+  CELTIIS_CASH
+}
+
+// ---------------------------------------------------------------------------
+// Modèles
+// ---------------------------------------------------------------------------
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  firstName    String
+  lastName     String
+  phone        String?
+  role         Role     @default(CANDIDATE)
+  company      String?  // Raison sociale (employeurs)
+  headline     String?  // Titre court (candidats)
+  bio          String?
+  city         String?
+  isVerified   Boolean  @default(false)
+  isBanned     Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  jobs          Job[]        @relation("JobAuthor")
+  applications  Application[]
+  ratingsGiven  Rating[]     @relation("RatingGiven")
+  ratingsRecvd  Rating[]     @relation("RatingReceived")
+  transactions  Transaction[]
+  escrowsClient EscrowAccount[] @relation("EscrowClient")
+  escrowsWorker EscrowAccount[] @relation("EscrowWorker")
+
+  @@index([role])
+  @@index([isBanned])
+}
+
+model Category {
+  id    String @id @default(cuid())
+  slug  String @unique
+  name  String
+  icon  String
+  order Int    @default(0)
+
+  jobs Job[]
+
+  @@index([order])
+}
+
+model Job {
+  id             String          @id @default(cuid())
+  slug           String          @unique
+  type           JobType
+  status         JobStatus       @default(PUBLISHED)
+  title          String
+  description    String
+  requirements   String?
+  categoryId     String
+  category       Category        @relation(fields: [categoryId], references: [id])
+  authorId       String
+  author         User            @relation("JobAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  city           String
+
+  // Offre d'emploi
+  contractType   ContractType?
+  experienceLevel ExperienceLevel?
+  salaryMin      Int?            // FCFA / mois
+  salaryMax      Int?
+
+  // Mission
+  budget         Int?            // FCFA, payé via escrow
+
+  deadline       DateTime?
+  viewsCount     Int             @default(0)
+  featured       Boolean         @default(false)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  applications       Application[]
+  escrow             EscrowAccount?
+  selectedApplicationId String? @unique
+  selectedApplication Application?  @relation("SelectedApplication", fields: [selectedApplicationId], references: [id])
+  ratings            Rating[]
+
+  @@index([type, status])
+  @@index([city])
+  @@index([categoryId])
+  @@index([createdAt])
+  @@index([featured])
+}
+
+model Application {
+  id             String            @id @default(cuid())
+  jobId          String
+  job            Job               @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  coverLetter    String?
+  proposedBudget Int?              // Mission : contre-proposition en FCFA
+  status         ApplicationStatus @default(PENDING)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  selectedForJob Job? @relation("SelectedApplication")
+
+  @@unique([jobId, userId])
+  @@index([userId])
+  @@index([jobId])
+  @@index([status])
+}
+
+model EscrowAccount {
+  id          String       @id @default(cuid())
+  jobId       String       @unique
+  job         Job          @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  clientId    String
+  client      User         @relation("EscrowClient", fields: [clientId], references: [id], onDelete: Cascade)
+  workerId    String
+  worker      User         @relation("EscrowWorker", fields: [workerId], references: [id], onDelete: Cascade)
+  amount      Int          // FCFA bloqués
+  fee         Int          // Commission plateforme (10%)
+  workerAmount Int         // Montant net intervenant
+  status      EscrowStatus @default(CREATED)
+  provider    Provider?
+  reference   String?      // Référence de paiement mobile money
+  fundedAt    DateTime?
+  releasedAt  DateTime?
+  refundedAt  DateTime?
+  disputeReason      String?
+  disputeDescription String?
+  disputeResolvedBy  String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  transactions Transaction[]
+
+  @@index([clientId])
+  @@index([workerId])
+  @@index([status])
+}
+
+model Transaction {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  escrowId   String?
+  escrow     EscrowAccount? @relation(fields: [escrowId], references: [id], onDelete: SetNull)
+  type       TxType
+  amount     Int       // FCFA (positif = crédit utilisateur, négatif = débit)
+  provider   Provider?
+  status     TxStatus  @default(PENDING)
+  reference  String?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId])
+  @@index([escrowId])
+  @@index([status])
+  @@index([reference])
+}
+
+model Rating {
+  id         String   @id @default(cuid())
+  jobId      String
+  job        Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  fromUserId String
+  fromUser   User     @relation("RatingGiven", fields: [fromUserId], references: [id], onDelete: Cascade)
+  toUserId   String
+  toUser     User     @relation("RatingReceived", fields: [toUserId], references: [id], onDelete: Cascade)
+  score      Int      // 1 à 5
+  comment    String?
+  createdAt  DateTime @default(now())
+
+  @@unique([jobId, fromUserId])
+  @@index([toUserId])
+}
