@@ -89,7 +89,7 @@ export default async function PostingsPage() {
                       Contact : {app.user.phone} · Candidature {timeAgo(app.createdAt)}
                     </p>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center justify-end gap-2">
                     <Badge variant={app.status === "ACCEPTED" ? "brand" : app.status === "REJECTED" ? "danger" : "neutral"}>
                       {APPLICATION_STATUS_LABEL[app.status]}
                     </Badge>

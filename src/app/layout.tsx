@@ -4,6 +4,10 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 
 export const metadata: Metadata = {
+  // URLs absolues pour les images OpenGraph (évite http://localhost:3000 en prod).
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_APP_URL ?? "https://job-express-benin-gules.vercel.app"
+  ),
   title: {
     default: "Job Express Bénin — Emplois & missions payées en mobile money",
     template: "%s · Job Express Bénin",

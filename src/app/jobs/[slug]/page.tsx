@@ -196,7 +196,7 @@ export default async function JobDetailPage({ params }: { params: { slug: string
                   {ESCROW_STATUS_LABEL[job.escrow.status]}
                 </Badge>
               </div>
-              <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+              <dl className="mt-4 grid gap-3 break-words text-sm sm:grid-cols-2">
                 <div><dt className="text-stone-400">Montant bloqué</dt><dd className="font-semibold">{formatFcfa(job.escrow.amount)}</dd></div>
                 {job.escrow.provider && (
                   <div><dt className="text-stone-400">Moyen de paiement</dt><dd className="font-semibold">{PROVIDER_LABEL[job.escrow.provider]}</dd></div>

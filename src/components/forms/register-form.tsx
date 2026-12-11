@@ -62,13 +62,13 @@ export function RegisterForm() {
       {error ? <Alert>{error}</Alert> : null}
 
       {/* Choix du profil */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3">
         <button
           type="button"
           onClick={() => setRole("CANDIDATE")}
           aria-pressed={role === "CANDIDATE"}
           className={
-            "rounded-xl border-2 p-4 text-left transition " +
+            "rounded-xl border-2 p-3 text-left transition sm:p-4 " +
             (role === "CANDIDATE"
               ? "border-brand-600 bg-brand-50"
               : "border-stone-200 bg-white hover:border-stone-300")
@@ -83,7 +83,7 @@ export function RegisterForm() {
           onClick={() => setRole("EMPLOYER")}
           aria-pressed={role === "EMPLOYER"}
           className={
-            "rounded-xl border-2 p-4 text-left transition " +
+            "rounded-xl border-2 p-3 text-left transition sm:p-4 " +
             (role === "EMPLOYER"
               ? "border-gold-500 bg-amber-50"
               : "border-stone-200 bg-white hover:border-stone-300")
@@ -95,7 +95,7 @@ export function RegisterForm() {
         </button>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <Label htmlFor="firstName">Prénom</Label>
           <Input id="firstName" required minLength={2} value={form.firstName} onChange={set("firstName")} />
@@ -113,7 +113,7 @@ export function RegisterForm() {
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <Label htmlFor="email">Email</Label>
           <Input id="email" type="email" required value={form.email} onChange={set("email")} placeholder="vous@exemple.bj" />
@@ -124,7 +124,7 @@ export function RegisterForm() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <Label htmlFor="city">Ville</Label>
           <Select id="city" value={form.city} onChange={set("city")}>

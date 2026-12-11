@@ -329,9 +329,9 @@ export default async function HomePage() {
                 { label: "Commission plateforme (10 %)", value: "25 000 FCFA", tone: "text-gold-500" },
                 { label: "Prestataire reçoit", value: "225 000 FCFA", tone: "text-brand-400" },
               ].map((row, i) => (
-                <div key={i} className="flex items-center justify-between border-b border-brand-800/60 pb-3 text-sm">
+                <div key={i} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-brand-800/60 pb-3 text-sm">
                   <span className="text-stone-300">{row.label}</span>
-                  <span className={`font-bold ${row.tone}`}>{row.value}</span>
+                  <span className={`shrink-0 font-bold ${row.tone}`}>{row.value}</span>
                 </div>
               ))}
             </div>

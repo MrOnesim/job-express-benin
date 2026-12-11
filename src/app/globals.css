@@ -9,10 +9,19 @@
 
   html {
     scroll-behavior: smooth;
+    max-width: 100%;
   }
 
   body {
-    @apply bg-stone-50 text-stone-900 antialiased;
+    @apply max-w-full overflow-x-clip bg-stone-50 text-stone-900 antialiased;
+  }
+
+  /* Les longs emails / références ne doivent jamais pousser la mise en page. */
+  p,
+  span,
+  td,
+  dd {
+    overflow-wrap: anywhere;
   }
 
   ::selection {

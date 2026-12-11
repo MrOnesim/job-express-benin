@@ -93,13 +93,13 @@ export function PostJobForm({ categories }: { categories: CategoryOption[] }) {
       {error ? <Alert>{error}</Alert> : null}
 
       {/* Type d'annonce */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3">
         <button
           type="button"
           onClick={() => setType("OFFER")}
           aria-pressed={type === "OFFER"}
           className={
-            "rounded-xl border-2 p-4 text-left transition " +
+            "rounded-xl border-2 p-3 text-left transition sm:p-4 " +
             (type === "OFFER" ? "border-brand-600 bg-brand-50" : "border-stone-200 bg-white hover:border-stone-300")
           }
         >
@@ -112,7 +112,7 @@ export function PostJobForm({ categories }: { categories: CategoryOption[] }) {
           onClick={() => setType("MISSION")}
           aria-pressed={type === "MISSION"}
           className={
-            "rounded-xl border-2 p-4 text-left transition " +
+            "rounded-xl border-2 p-3 text-left transition sm:p-4 " +
             (type === "MISSION" ? "border-gold-500 bg-amber-50" : "border-stone-200 bg-white hover:border-stone-300")
           }
         >
@@ -136,7 +136,7 @@ export function PostJobForm({ categories }: { categories: CategoryOption[] }) {
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <Label htmlFor="categorySlug">Secteur</Label>
             <Select id="categorySlug" value={form.categorySlug} onChange={set("categorySlug")}>
@@ -182,7 +182,7 @@ export function PostJobForm({ categories }: { categories: CategoryOption[] }) {
         </div>
 
         {type === "OFFER" ? (
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <Label htmlFor="contractType">Type de contrat</Label>
               <Select id="contractType" value={form.contractType} onChange={set("contractType")}>

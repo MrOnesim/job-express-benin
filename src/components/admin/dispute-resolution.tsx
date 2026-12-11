@@ -45,7 +45,7 @@ export function DisputeResolution({ escrowId }: { escrowId: string }) {
         <select
           value={outcome}
           onChange={(e) => setOutcome(e.target.value as "RELEASE" | "REFUND")}
-          className="select max-w-64"
+          className="select w-full sm:w-auto sm:max-w-64"
           aria-label="Décision d'arbitrage"
         >
           <option value="RELEASE">Payer le prestataire (moins commission)</option>
@@ -55,7 +55,7 @@ export function DisputeResolution({ escrowId }: { escrowId: string }) {
           value={note}
           onChange={(e) => setNote(e.target.value)}
           placeholder="Note d'arbitrage (optionnelle)"
-          className="input max-w-72"
+          className="input w-full sm:w-auto sm:max-w-72"
         />
         <Button size="sm" onClick={resolve} disabled={loading}>
           <Gavel className="h-4 w-4" />

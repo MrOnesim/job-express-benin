@@ -79,7 +79,9 @@ export default async function DashboardHome() {
         </Card>
         <Card className="p-5">
           <TrendingUp className="h-5 w-5 text-brand-600" />
-          <p className="mt-3 text-2xl font-extrabold">{formatFcfa(earnings._sum.amount ?? 0)}</p>
+          <p className="mt-3 break-words text-lg font-extrabold sm:text-2xl">
+            {formatFcfa(earnings._sum.amount ?? 0)}
+          </p>
           <p className="text-xs text-stone-500">Gains missions encaissés</p>
         </Card>
       </div>
@@ -131,7 +133,7 @@ export default async function DashboardHome() {
             {myJobs.map((j) => (
               <Card key={j.id} className="flex items-center justify-between gap-4 p-4">
                 <div className="min-w-0">
-                  <Link href={`/jobs/${j.slug}`} className="truncate font-semibold text-stone-900 hover:text-brand-700">
+                  <Link href={`/jobs/${j.slug}`} className="block truncate font-semibold text-stone-900 hover:text-brand-700">
                     {j.title}
                   </Link>
                   <p className="text-xs text-stone-400">
@@ -162,7 +164,7 @@ export default async function DashboardHome() {
             {myApplications.map((a) => (
               <Card key={a.id} className="flex items-center justify-between gap-4 p-4">
                 <div className="min-w-0">
-                  <Link href={`/jobs/${a.job.slug}`} className="truncate font-semibold text-stone-900 hover:text-brand-700">
+                  <Link href={`/jobs/${a.job.slug}`} className="block truncate font-semibold text-stone-900 hover:text-brand-700">
                     {a.job.title}
                   </Link>
                   <p className="text-xs text-stone-400">{JOB_TYPE_LABEL[a.job.type]} · {timeAgo(a.createdAt)}</p>
@@ -184,7 +186,7 @@ export default async function DashboardHome() {
             {activeAsWorker.map((e) => (
               <Card key={e.id} className="flex items-center justify-between gap-4 p-4">
                 <div className="min-w-0">
-                  <Link href={`/jobs/${e.job.slug}`} className="truncate font-semibold text-stone-900 hover:text-brand-700">
+                  <Link href={`/jobs/${e.job.slug}`} className="block truncate font-semibold text-stone-900 hover:text-brand-700">
                     {e.job.title}
                   </Link>
                   <p className="text-xs text-stone-400">

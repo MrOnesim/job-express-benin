@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function RegisterPage() {
   return (
-    <main className="container-page flex justify-center py-14">
+    <main className="container-page flex justify-center py-8 sm:py-14">
       <Card className="w-full max-w-lg p-8">
         <h1 className="text-2xl font-extrabold tracking-tight text-stone-900">Créer mon compte</h1>
         <p className="mt-1 text-sm text-stone-500">
