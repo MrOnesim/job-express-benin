@@ -2,7 +2,6 @@ import Link from "next/link";
 import Image from "next/image";
 import {
   ArrowRight,
-  BadgeCheck,
   Banknote,
   Building2,
   ClipboardCheck,
@@ -68,10 +67,6 @@ export default async function HomePage() {
         />
         <div className="container-page relative grid items-center gap-12 py-16 lg:grid-cols-[1.1fr_1fr] lg:py-24">
           <div className="text-center lg:text-left">
-            <Badge variant="gold" className="mb-6 !bg-gold-500/15 !text-gold-500 !ring-gold-500/30">
-              <BadgeCheck className="h-3.5 w-3.5" />
-              Paiement mobile money sécurisé par séquestre
-            </Badge>
             <h1 className="text-balance text-4xl font-extrabold leading-tight tracking-tight text-white sm:text-5xl xl:text-6xl">
               Trouvez un <span className="text-gold-500">emploi</span> ou une{" "}
               <span className="text-brand-400">mission payée</span> au Bénin
