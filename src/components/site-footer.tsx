@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BriefcaseBusiness, Heart } from "lucide-react";
+import { BriefcaseBusiness } from "lucide-react";
 
 export function SiteFooter() {
   return (
@@ -40,13 +40,6 @@ export function SiteFooter() {
             <li><a href="/api/health" className="hover:text-brand-700">État du service</a></li>
           </ul>
         </div>
-      </div>
-      <div className="border-t border-stone-100 py-5">
-        <p className="container-page flex flex-wrap items-center justify-center gap-1.5 text-center text-xs text-stone-400">
-          © {new Date().getFullYear()} Job Express Bénin · Cotonou, Bénin · Fait avec
-          <Heart className="h-3.5 w-3.5 fill-flame-500 text-flame-500" />
-          pour les talents du 229
-        </p>
       </div>
     </footer>
   );
