@@ -83,7 +83,7 @@ export function EscrowActions({
   async function confirmPayment() {
     const data = await call(`/api/escrow/${jobId}/confirm`, { reference: pendingRef });
     if (data) {
-      setInfo("Paiement confirmé ✅ Les fonds sont bloqués sur la plateforme.");
+      setInfo("Paiement confirmé — les fonds sont bloqués sur la plateforme.");
       setMode("IDLE");
     }
   }
@@ -98,7 +98,7 @@ export function EscrowActions({
       return;
     const data = await call(`/api/escrow/${jobId}/release`, {});
     if (data) {
-      setInfo("Paiement libéré au prestataire ✅");
+      setInfo("Paiement libéré au prestataire.");
       setMode("IDLE");
     }
   }

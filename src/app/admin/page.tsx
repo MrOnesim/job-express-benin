@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { CheckCheck } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { formatFcfa } from "@/lib/money";
@@ -99,7 +100,10 @@ export default async function AdminPage() {
       <section className="mt-10">
         <SectionTitle title={`Litiges à arbitrer (${disputes.length})`} subtitle="Décision : payer le prestataire ou rembourser le client" />
         {disputes.length === 0 ? (
-          <Card className="p-6 text-sm text-stone-500">Aucun litige ouvert. 🎉</Card>
+          <Card className="flex items-center gap-2 p-6 text-sm text-stone-500">
+            <CheckCheck className="h-5 w-5 text-brand-600" />
+            Aucun litige ouvert — la plateforme est sereine.
+          </Card>
         ) : (
           <div className="space-y-4">
             {disputes.map((d) => (

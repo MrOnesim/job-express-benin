@@ -20,6 +20,8 @@ export function handler<T extends unknown[]>(
     try {
       return await fn(...args);
     } catch (err) {
+      // Laisse passer les erreurs de contrôle-flow de Next (dynamic usage, redirection…)
+      if (err && typeof err === "object" && "digest" in err) throw err;
       if (err instanceof ZodError) {
         return fail(422, "Données invalides", err.flatten().fieldErrors);
       }

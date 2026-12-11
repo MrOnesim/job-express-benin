@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { BriefcaseBusiness, Rocket, Wallet } from "lucide-react";
+import { BriefcaseBusiness, Lightbulb, Rocket, Wallet } from "lucide-react";
 import { Alert, Button, Card, Input, Label, Select, Textarea } from "@/components/ui";
 import { CITIES } from "@/lib/validators";
 import { formatFcfa } from "@/lib/money";
@@ -142,7 +142,7 @@ export function PostJobForm({ categories }: { categories: CategoryOption[] }) {
             <Select id="categorySlug" value={form.categorySlug} onChange={set("categorySlug")}>
               {categories.map((c) => (
                 <option key={c.slug} value={c.slug}>
-                  {c.icon} {c.name}
+                  {c.name}
                 </option>
               ))}
             </Select>
@@ -217,10 +217,13 @@ export function PostJobForm({ categories }: { categories: CategoryOption[] }) {
               <Label htmlFor="budget" hint={`min. ${formatFcfa(500)}`}>Budget de la mission (FCFA)</Label>
               <Input id="budget" type="number" min={500} step={500} required value={form.budget} onChange={set("budget")} placeholder="50000" />
             </div>
-            <p className="mt-3 text-xs leading-relaxed text-amber-800">
-              💡 Ce budget sera <strong>bloqué via mobile money</strong> après sélection du
-              prestataire, puis libéré à la validation du travail. Une commission de 10 %
-              (plafonnée à 25 000 FCFA) est prélevée sur les paiements réussis.
+            <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-amber-800">
+              <Lightbulb className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>
+                Ce budget sera <strong>bloqué via mobile money</strong> après sélection du
+                prestataire, puis libéré à la validation du travail. Une commission de 10 %
+                (plafonnée à 25 000 FCFA) est prélevée sur les paiements réussis.
+              </span>
             </p>
           </div>
         )}

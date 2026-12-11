@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
+  BadgeCheck,
   Banknote,
   Building2,
   CalendarClock,
@@ -12,6 +13,7 @@ import {
 } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
+import { CategoryIcon } from "@/components/category-icon";
 import { formatFcfa, formatSalary } from "@/lib/money";
 import {
   APPLICATION_STATUS_LABEL,
@@ -75,7 +77,10 @@ export default async function JobDetailPage({ params }: { params: { slug: string
           <Card className="p-7">
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant={isMission ? "gold" : "brand"}>{JOB_TYPE_LABEL[job.type]}</Badge>
-              <Badge>{job.category.icon} {job.category.name}</Badge>
+              <Badge>
+                <CategoryIcon name={job.category.icon} className="h-3 w-3" />
+                {job.category.name}
+              </Badge>
               {job.status === "IN_PROGRESS" && <Badge variant="info">Intervenant sélectionné</Badge>}
               {job.status === "COMPLETED" && <Badge variant="brand">Mission terminée</Badge>}
             </div>
@@ -225,7 +230,10 @@ export default async function JobDetailPage({ params }: { params: { slug: string
             </Card>
           ) : myApplication ? (
             <Card className="p-6 text-center">
-              <p className="font-bold text-stone-900">Candidature envoyée ✓</p>
+              <p className="flex items-center justify-center gap-1.5 font-bold text-stone-900">
+                <BadgeCheck className="h-5 w-5 text-brand-600" />
+                Candidature envoyée
+              </p>
               <p className="mt-1 text-sm text-stone-500">
                 Statut : <Badge variant={myApplication.status === "ACCEPTED" ? "brand" : "neutral"}>
                   {APPLICATION_STATUS_LABEL[myApplication.status]}

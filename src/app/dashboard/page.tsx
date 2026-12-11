@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Banknote, Clock, FileStack, Send, TrendingUp } from "lucide-react";
+import { Banknote, CheckCheck, Clock, FileStack, Send, TrendingUp } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { requireSession } from "@/lib/api";
 import { formatFcfa } from "@/lib/money";
@@ -51,7 +51,7 @@ export default async function DashboardHome() {
     <div className="space-y-8">
       <div>
         <h1 className="text-2xl font-extrabold tracking-tight text-stone-900">
-          Bonjour {session.name.split(" ")[0]} 👋
+          Bonjour {session.name.split(" ")[0]}
         </h1>
         <p className="mt-1 text-sm text-stone-500">
           Voici l&apos;état de votre activité sur Job Express Bénin.
@@ -85,8 +85,9 @@ export default async function DashboardHome() {
       {/* Rappels escrow */}
       {pendingFunding > 0 && (
         <Card className="border-amber-300 bg-amber-50 p-5">
-          <p className="font-bold text-amber-900">
-            💰 {pendingFunding} mission(s) attendent le blocage des fonds
+          <p className="flex items-center gap-2 font-bold text-amber-900">
+            <Banknote className="h-5 w-5 shrink-0" />
+            {pendingFunding} mission(s) attendent le blocage des fonds
           </p>
           <p className="mt-1 text-sm text-amber-800">
             Le prestataire ne démarre qu&apos;une fois le paiement séquestré.{" "}
@@ -98,8 +99,9 @@ export default async function DashboardHome() {
       )}
       {pendingRelease > 0 && (
         <Card className="border-brand-300 bg-brand-50 p-5">
-          <p className="font-bold text-brand-900">
-            ✅ {pendingRelease} mission(s) avec travail à valider
+          <p className="flex items-center gap-2 font-bold text-brand-900">
+            <CheckCheck className="h-5 w-5 shrink-0" />
+            {pendingRelease} mission(s) avec travail à valider
           </p>
           <p className="mt-1 text-sm text-brand-800">
             Validez pour libérer le paiement du prestataire.{" "}

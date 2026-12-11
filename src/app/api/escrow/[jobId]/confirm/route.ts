@@ -6,7 +6,7 @@ import { confirmSchema } from "@/lib/validators";
 
 /**
  * POST — confirmation du paiement (client après validation sur son téléphone).
- * ⚠️ SIMULATION : en production, cette étape est déclenchée par le webhook
+ * SIMULATION : en production, cette étape est déclenchée par le webhook
  * signé de l'opérateur (MTN / Moov / Celtiis), pas par le client.
  */
 export const POST = handler(

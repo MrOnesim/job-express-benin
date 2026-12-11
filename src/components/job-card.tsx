@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Briefcase, MapPin, Star, Wallet } from "lucide-react";
 import { Badge, Card } from "@/components/ui";
+import { CategoryIcon } from "@/components/category-icon";
 import { formatFcfa, formatSalary } from "@/lib/money";
 import { CONTRACT_TYPE_LABEL, JOB_TYPE_LABEL, timeAgo } from "@/lib/labels";
 import type { Job } from "@prisma/client";
@@ -49,7 +50,7 @@ export function JobCard({ job }: { job: JobWithRelations }) {
           {job.city}
         </span>
         <span className="inline-flex items-center gap-1">
-          <span aria-hidden>{job.category.icon}</span>
+          <CategoryIcon name={job.category.icon} className="h-4 w-4 text-stone-400" />
           {job.category.name}
         </span>
         {job.contractType ? (

@@ -1,17 +1,19 @@
 import Link from "next/link";
+import Image from "next/image";
 import {
   ArrowRight,
+  BadgeCheck,
   Banknote,
   Building2,
   ClipboardCheck,
   Handshake,
   Search,
   ShieldCheck,
-  Sparkles,
   UserRound,
 } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { Badge, ButtonLink, Card, SectionTitle } from "@/components/ui";
+import { CategoryIcon } from "@/components/category-icon";
 import { JobCard } from "@/components/job-card";
 
 export const dynamic = "force-dynamic";
@@ -38,10 +40,11 @@ export default async function HomePage() {
       }),
     ]);
 
-  // Stats de plate-forme (candidatures, entreprises) — tolérant au vide
-  const [applicationsCount, employersCount] = await Promise.all([
+  // Stats de plate-forme (candidatures, entreprises, escrow) — tolérant au vide
+  const [applicationsCount, employersCount, escrowCount] = await Promise.all([
     prisma.application.count(),
     prisma.user.count({ where: { role: "EMPLOYER" } }),
+    prisma.escrowAccount.count({ where: { status: { in: ["FUNDED", "DISPUTED", "RELEASED"] } } }),
   ]);
 
   const stats = [
@@ -63,59 +66,92 @@ export default async function HomePage() {
               "radial-gradient(circle at 25% 20%, #fcd116 0%, transparent 40%), radial-gradient(circle at 80% 30%, #1fa468 0%, transparent 45%), radial-gradient(circle at 55% 90%, #e8112d 0%, transparent 40%)",
           }}
         />
-        <div className="container-page relative py-20 text-center lg:py-28">
-          <Badge variant="gold" className="mb-6 !bg-gold-500/15 !text-gold-500 !ring-gold-500/30">
-            <Sparkles className="h-3.5 w-3.5" />
-            Paiement mobile money sécurisé par séquestre
-          </Badge>
-          <h1 className="mx-auto max-w-3xl text-balance text-4xl font-extrabold leading-tight tracking-tight text-white sm:text-5xl lg:text-6xl">
-            Trouvez un <span className="text-gold-500">emploi</span> ou une{" "}
-            <span className="text-brand-400">mission payée</span> au Bénin
-          </h1>
-          <p className="mx-auto mt-5 max-w-2xl text-balance text-lg text-stone-300">
-            Offres salariées des entreprises du 229 et missions ponctuelles rémunérées en
-            MTN MoMo, Moov Money ou Celtiis Cash — l&apos;argent est bloqué sur la
-            plateforme et libéré quand le travail est validé.
-          </p>
+        <div className="container-page relative grid items-center gap-12 py-16 lg:grid-cols-[1.1fr_1fr] lg:py-24">
+          <div className="text-center lg:text-left">
+            <Badge variant="gold" className="mb-6 !bg-gold-500/15 !text-gold-500 !ring-gold-500/30">
+              <BadgeCheck className="h-3.5 w-3.5" />
+              Paiement mobile money sécurisé par séquestre
+            </Badge>
+            <h1 className="text-balance text-4xl font-extrabold leading-tight tracking-tight text-white sm:text-5xl xl:text-6xl">
+              Trouvez un <span className="text-gold-500">emploi</span> ou une{" "}
+              <span className="text-brand-400">mission payée</span> au Bénin
+            </h1>
+            <p className="mx-auto mt-5 max-w-2xl text-balance text-lg text-stone-300 lg:mx-0">
+              Offres salariées des entreprises du 229 et missions ponctuelles rémunérées en
+              MTN MoMo, Moov Money ou Celtiis Cash — l&apos;argent est bloqué sur la
+              plateforme et libéré quand le travail est validé.
+            </p>
 
-          {/* Recherche */}
-          <form action="/jobs" method="GET" className="mx-auto mt-10 flex max-w-2xl flex-col gap-3 sm:flex-row">
-            <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-stone-400" />
-              <input
-                name="q"
-                placeholder="Métier, compétence, entreprise…"
-                className="w-full rounded-lg border-0 bg-white py-3.5 pl-11 pr-4 text-sm text-stone-900 shadow-lg outline-none ring-2 ring-transparent transition placeholder:text-stone-400 focus:ring-gold-500"
-              />
+            {/* Recherche */}
+            <form action="/jobs" method="GET" className="mx-auto mt-9 flex max-w-2xl flex-col gap-3 sm:flex-row lg:mx-0">
+              <div className="relative flex-1">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-stone-400" />
+                <input
+                  name="q"
+                  placeholder="Métier, compétence, entreprise…"
+                  className="w-full rounded-lg border-0 bg-white py-3.5 pl-11 pr-4 text-sm text-stone-900 shadow-lg outline-none ring-2 ring-transparent transition placeholder:text-stone-400 focus:ring-gold-500"
+                />
+              </div>
+              <select
+                name="city"
+                className="rounded-lg border-0 bg-white py-3.5 pl-4 pr-8 text-sm text-stone-700 shadow-lg outline-none sm:w-44"
+                defaultValue=""
+              >
+                <option value="">Toutes les villes</option>
+                <option>Cotonou</option>
+                <option>Porto-Novo</option>
+                <option>Abomey-Calavi</option>
+                <option>Parakou</option>
+                <option>Bohicon</option>
+              </select>
+              <button
+                type="submit"
+                className="rounded-lg bg-gold-500 px-7 py-3.5 text-sm font-bold text-stone-900 shadow-lg transition hover:bg-gold-400"
+              >
+                Rechercher
+              </button>
+            </form>
+
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-4 text-sm text-stone-300 lg:justify-start">
+              <Link href="/jobs?type=OFFER" className="inline-flex items-center gap-1.5 hover:text-gold-500">
+                Offres d&apos;emploi <ArrowRight className="h-4 w-4" />
+              </Link>
+              <span aria-hidden>·</span>
+              <Link href="/jobs?type=MISSION" className="inline-flex items-center gap-1.5 hover:text-gold-500">
+                Missions rémunérées <ArrowRight className="h-4 w-4" />
+              </Link>
             </div>
-            <select
-              name="city"
-              className="rounded-lg border-0 bg-white py-3.5 pl-4 pr-8 text-sm text-stone-700 shadow-lg outline-none sm:w-44"
-              defaultValue=""
-            >
-              <option value="">Toutes les villes</option>
-              <option>Cotonou</option>
-              <option>Porto-Novo</option>
-              <option>Abomey-Calavi</option>
-              <option>Parakou</option>
-              <option>Bohicon</option>
-            </select>
-            <button
-              type="submit"
-              className="rounded-lg bg-gold-500 px-7 py-3.5 text-sm font-bold text-stone-900 shadow-lg transition hover:bg-gold-400"
-            >
-              Rechercher
-            </button>
-          </form>
+          </div>
 
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-4 text-sm text-stone-300">
-            <Link href="/jobs?type=OFFER" className="inline-flex items-center gap-1.5 hover:text-gold-500">
-              Offres d&apos;emploi <ArrowRight className="h-4 w-4" />
-            </Link>
-            <span aria-hidden>·</span>
-            <Link href="/jobs?type=MISSION" className="inline-flex items-center gap-1.5 hover:text-gold-500">
-              Missions rémunérées <ArrowRight className="h-4 w-4" />
-            </Link>
+          {/* Illustration */}
+          <div className="relative mx-auto w-full max-w-lg lg:max-w-none">
+            <Image
+              src="/images/hero-illustration.svg"
+              alt="Professionnels béninois connectés : développeur, artisan et client via Job Express"
+              width={800}
+              height={640}
+              priority
+              unoptimized
+              className="w-full rounded-2xl shadow-2xl ring-1 ring-white/10"
+            />
+            <div className="absolute -left-3 top-6 flex items-center gap-2 rounded-xl bg-white/95 px-3.5 py-2.5 shadow-xl backdrop-blur sm:-left-6">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-100 text-brand-700">
+                <ClipboardCheck className="h-4 w-4" />
+              </span>
+              <div className="text-left">
+                <p className="text-sm font-extrabold text-stone-900">{jobsCount}</p>
+                <p className="text-[11px] font-medium text-stone-500">annonces actives</p>
+              </div>
+            </div>
+            <div className="absolute -right-3 bottom-8 flex items-center gap-2 rounded-xl bg-white/95 px-3.5 py-2.5 shadow-xl backdrop-blur sm:-right-6">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-100 text-amber-700">
+                <ShieldCheck className="h-4 w-4" />
+              </span>
+              <div className="text-left">
+                <p className="text-sm font-extrabold text-stone-900">{escrowCount}</p>
+                <p className="text-[11px] font-medium text-stone-500">paiements sécurisés</p>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -151,8 +187,10 @@ export default async function HomePage() {
                 href={`/jobs?category=${c.slug}`}
                 className="group rounded-xl border border-stone-200 bg-white p-5 text-center shadow-card transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-lg"
               >
-                <span className="text-3xl">{c.icon}</span>
-                <p className="mt-2 font-semibold text-stone-800 group-hover:text-brand-700">{c.name}</p>
+                <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-brand-50 text-brand-600 transition group-hover:bg-brand-100">
+                  <CategoryIcon name={c.icon} className="h-6 w-6" />
+                </span>
+                <p className="mt-3 font-semibold text-stone-800 group-hover:text-brand-700">{c.name}</p>
                 <p className="text-xs text-stone-400">{c._count.jobs} annonce(s)</p>
               </Link>
             ))}
@@ -272,13 +310,22 @@ export default async function HomePage() {
               </li>
             </ul>
           </div>
-          <Card className="border-brand-800 bg-brand-900/60 p-7 !shadow-none">
+          <div className="space-y-6">
+            <Image
+              src="/images/escrow-illustration.svg"
+              alt="Fonds bloqués avant le démarrage, paiement garanti à la validation du travail"
+              width={640}
+              height={480}
+              unoptimized
+              className="w-full rounded-2xl shadow-2xl ring-1 ring-white/10"
+            />
+            <Card className="border-brand-800 bg-brand-900/60 p-7 !shadow-none">
             <p className="text-xs font-semibold uppercase tracking-widest text-brand-300">Exemple concret</p>
             <div className="mt-5 space-y-4">
               {[
                 { label: "Budget mission (site vitrine)", value: "250 000 FCFA", tone: "text-white" },
                 { label: "Fonds bloqués par le client (MTN MoMo)", value: "− 250 000 FCFA", tone: "text-stone-300" },
-                { label: "Livraison validée par le client", value: "✓", tone: "text-brand-400" },
+                { label: "Livraison validée par le client", value: "Validé", tone: "text-brand-400" },
                 { label: "Commission plateforme (10 %)", value: "25 000 FCFA", tone: "text-gold-500" },
                 { label: "Prestataire reçoit", value: "225 000 FCFA", tone: "text-brand-400" },
               ].map((row, i) => (
@@ -288,7 +335,8 @@ export default async function HomePage() {
                 </div>
               ))}
             </div>
-          </Card>
+            </Card>
+          </div>
         </div>
       </section>
 

@@ -99,7 +99,7 @@ export default async function JobsPage({
                 <option value="">Tous les secteurs</option>
                 {categories.map((c) => (
                   <option key={c.id} value={c.slug}>
-                    {c.icon} {c.name}
+                    {c.name}
                   </option>
                 ))}
               </select>

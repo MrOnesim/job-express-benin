@@ -26,7 +26,7 @@ function days(n: number): Date {
 }
 
 async function main() {
-  console.log("🌱 Seed — Job Express Bénin");
+  console.log("Seed — Job Express Bénin");
 
   const password = await bcrypt.hash("Demo2026!", 12);
 
@@ -34,17 +34,21 @@ async function main() {
   // Catégories
   // -------------------------------------------------------------------
   const categoryData = [
-    { slug: "btp-artisanat", name: "BTP & Artisanat", icon: "🔨", order: 1 },
-    { slug: "tech-digital", name: "Technologie & Digital", icon: "💻", order: 2 },
-    { slug: "commerce-vente", name: "Commerce & Vente", icon: "🛍️", order: 3 },
-    { slug: "agriculture", name: "Agriculture & Élevage", icon: "🌾", order: 4 },
-    { slug: "education", name: "Éducation & Formation", icon: "🎓", order: 5 },
-    { slug: "sante", name: "Santé", icon: "🏥", order: 6 },
-    { slug: "transport-livraison", name: "Transport & Livraison", icon: "🚚", order: 7 },
-    { slug: "beaute-mode", name: "Beauté & Mode", icon: "💅", order: 8 },
+    { slug: "btp-artisanat", name: "BTP & Artisanat", icon: "hammer", order: 1 },
+    { slug: "tech-digital", name: "Technologie & Digital", icon: "code", order: 2 },
+    { slug: "commerce-vente", name: "Commerce & Vente", icon: "commerce", order: 3 },
+    { slug: "agriculture", name: "Agriculture & Élevage", icon: "agriculture", order: 4 },
+    { slug: "education", name: "Éducation & Formation", icon: "education", order: 5 },
+    { slug: "sante", name: "Santé", icon: "health", order: 6 },
+    { slug: "transport-livraison", name: "Transport & Livraison", icon: "transport", order: 7 },
+    { slug: "beaute-mode", name: "Beauté & Mode", icon: "beauty", order: 8 },
   ];
   for (const c of categoryData) {
-    await prisma.category.upsert({ where: { slug: c.slug }, update: {}, create: c });
+    await prisma.category.upsert({
+      where: { slug: c.slug },
+      update: { name: c.name, icon: c.icon, order: c.order },
+      create: c,
+    });
   }
   const cat = (s: string) => categoryData.find((c) => c.slug === s)!;
 
@@ -429,7 +433,7 @@ async function main() {
     });
   }
 
-  console.log("✅ Seed terminé.");
+  console.log("Seed terminé.");
   console.log("   Comptes de démonstration (mot de passe : Demo2026!)");
   console.log("   • admin@jobexpress.bj            (ADMIN)");
   console.log("   • rh@technobenin.bj              (EMPLOYER)");
