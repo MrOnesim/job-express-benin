@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { requireSession } from "@/lib/api";
 import { formatFcfa } from "@/lib/money";
 import { APPLICATION_STATUS_LABEL, JOB_TYPE_LABEL, timeAgo } from "@/lib/labels";
-import { Badge, ButtonLink, Card, EmptyState, SectionTitle } from "@/components/ui";
+import { StatusText, ButtonLink, Card, EmptyState, SectionTitle } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -140,7 +140,7 @@ export default async function DashboardHome() {
                     {JOB_TYPE_LABEL[j.type]} · {j._count.applications} candidature(s) · {timeAgo(j.createdAt)}
                   </p>
                 </div>
-                <Badge variant={j.status === "PUBLISHED" ? "brand" : "neutral"}>{j.status}</Badge>
+                <StatusText tone={j.status === "PUBLISHED" ? "brand" : "neutral"}>{j.status}</StatusText>
               </Card>
             ))}
           </div>
@@ -169,9 +169,9 @@ export default async function DashboardHome() {
                   </Link>
                   <p className="text-xs text-stone-400">{JOB_TYPE_LABEL[a.job.type]} · {timeAgo(a.createdAt)}</p>
                 </div>
-                <Badge variant={a.status === "ACCEPTED" ? "brand" : a.status === "REJECTED" ? "danger" : "neutral"}>
+                <StatusText tone={a.status === "ACCEPTED" ? "brand" : a.status === "REJECTED" ? "danger" : "neutral"}>
                   {APPLICATION_STATUS_LABEL[a.status]}
-                </Badge>
+                </StatusText>
               </Card>
             ))}
           </div>
@@ -193,10 +193,10 @@ export default async function DashboardHome() {
                     {formatFcfa(e.workerAmount)} nets à la validation · {timeAgo(e.updatedAt)}
                   </p>
                 </div>
-                <Badge variant={e.status === "FUNDED" ? "brand" : "neutral"}>
+                <StatusText tone={e.status === "FUNDED" ? "brand" : "neutral"}>
                   <Banknote className="h-3 w-3" />
                   {e.status === "FUNDED" ? "Fonds sécurisés" : "En attente de financement"}
-                </Badge>
+                </StatusText>
               </Card>
             ))}
           </div>

@@ -69,36 +69,31 @@ export function ButtonLink({
 }
 
 /* ------------------------------------------------------------------ */
-/* Badge                                                               */
+/* StatusText — état affiché en texte coloré brut (sans pastille)      */
 /* ------------------------------------------------------------------ */
 
-type BadgeVariant = "neutral" | "brand" | "gold" | "danger" | "info";
+type StatusTone = "neutral" | "brand" | "gold" | "danger" | "info" | "muted";
 
-const badgeVariants: Record<BadgeVariant, string> = {
-  neutral: "bg-stone-100 text-stone-700 ring-stone-200",
-  brand: "bg-brand-50 text-brand-700 ring-brand-200",
-  gold: "bg-amber-50 text-amber-800 ring-amber-200",
-  danger: "bg-red-50 text-red-700 ring-red-200",
-  info: "bg-sky-50 text-sky-700 ring-sky-200",
+const statusTones: Record<StatusTone, string> = {
+  neutral: "text-stone-600",
+  brand: "text-brand-700",
+  gold: "text-amber-700",
+  danger: "text-red-700",
+  info: "text-sky-700",
+  muted: "text-stone-400",
 };
 
-export function Badge({
-  variant = "neutral",
+export function StatusText({
+  tone = "neutral",
   className,
   children,
 }: {
-  variant?: BadgeVariant;
+  tone?: StatusTone;
   className?: string;
   children: React.ReactNode;
 }) {
   return (
-    <span
-      className={clsx(
-        "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset",
-        badgeVariants[variant],
-        className
-      )}
-    >
+    <span className={clsx("inline-flex items-center gap-1 text-xs font-semibold", statusTones[tone], className)}>
       {children}
     </span>
   );

@@ -11,7 +11,7 @@ import {
   JOB_TYPE_LABEL,
   timeAgo,
 } from "@/lib/labels";
-import { Badge, ButtonLink, Card, SectionTitle } from "@/components/ui";
+import { StatusText, ButtonLink, Card, SectionTitle } from "@/components/ui";
 import { ModerationActions } from "@/components/admin/moderation-actions";
 import { DisputeResolution } from "@/components/admin/dispute-resolution";
 
@@ -118,7 +118,7 @@ export default async function AdminPage() {
                       Prestataire : {d.worker.firstName} {d.worker.lastName}
                     </p>
                   </div>
-                  <Badge variant="danger">{formatFcfa(d.amount)} en jeu</Badge>
+                  <StatusText tone="danger">{formatFcfa(d.amount)} en jeu</StatusText>
                 </div>
                 <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">
                   <strong>{DISPUTE_REASON_LABEL[d.disputeReason ?? "OTHER"]}</strong> — {d.disputeDescription}
@@ -155,9 +155,9 @@ export default async function AdminPage() {
                   </td>
                   <td className="px-5 py-3 font-semibold">{formatFcfa(e.amount)}</td>
                   <td className="px-5 py-3">
-                    <Badge variant={e.status === "FUNDED" || e.status === "RELEASED" ? "brand" : e.status === "DISPUTED" ? "danger" : "neutral"}>
+                    <StatusText tone={e.status === "FUNDED" || e.status === "RELEASED" ? "brand" : e.status === "DISPUTED" ? "danger" : "neutral"}>
                       {ESCROW_STATUS_LABEL[e.status]}
-                    </Badge>
+                    </StatusText>
                   </td>
                   <td className="px-5 py-3 text-stone-400">{timeAgo(e.updatedAt)}</td>
                 </tr>
@@ -183,7 +183,7 @@ export default async function AdminPage() {
                 </p>
               </div>
               <div className="flex items-center gap-2">
-                <Badge variant={j.status === "PUBLISHED" ? "brand" : "neutral"}>{j.status}</Badge>
+                <StatusText tone={j.status === "PUBLISHED" ? "brand" : "neutral"}>{j.status}</StatusText>
                 <ModerationActions jobId={j.id} status={j.status} featured={j.featured} />
               </div>
             </Card>

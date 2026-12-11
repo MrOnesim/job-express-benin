@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireSession } from "@/lib/api";
 import { formatFcfa } from "@/lib/money";
 import { DISPUTE_REASON_LABEL, ESCROW_STATUS_LABEL, PROVIDER_LABEL, timeAgo } from "@/lib/labels";
-import { Badge, ButtonLink, Card, EmptyState, SectionTitle } from "@/components/ui";
+import { StatusText, ButtonLink, Card, EmptyState, SectionTitle } from "@/components/ui";
 import { EscrowActions } from "@/components/forms/escrow-actions";
 
 export const dynamic = "force-dynamic";
@@ -54,13 +54,13 @@ export default async function MissionsPage() {
                       <span className="font-medium text-stone-700">{otherParty}</span>
                     </p>
                   </div>
-                  <Badge
-                    variant={
+                  <StatusText
+                    tone={
                       e.status === "FUNDED" ? "brand" : e.status === "DISPUTED" ? "danger" : e.status === "RELEASED" ? "brand" : e.status === "REFUNDED" ? "info" : "neutral"
                     }
                   >
                     {ESCROW_STATUS_LABEL[e.status]}
-                  </Badge>
+                  </StatusText>
                 </div>
 
                 <dl className="mt-4 grid gap-4 rounded-xl bg-stone-50 p-4 text-sm sm:grid-cols-4">

@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireSession } from "@/lib/api";
 import { formatFcfa } from "@/lib/money";
 import { APPLICATION_STATUS_LABEL, JOB_TYPE_LABEL, timeAgo } from "@/lib/labels";
-import { Badge, ButtonLink, Card, EmptyState, SectionTitle } from "@/components/ui";
+import { StatusText, ButtonLink, Card, EmptyState, SectionTitle } from "@/components/ui";
 import { ApplicationActions } from "@/components/forms/application-actions";
 
 export const dynamic = "force-dynamic";
@@ -54,10 +54,10 @@ export default async function PostingsPage() {
               </p>
             </div>
             <div className="flex items-center gap-2">
-              {job.escrow ? <Badge variant="gold">Escrow : {job.escrow.status}</Badge> : null}
-              <Badge variant={job.status === "PUBLISHED" ? "brand" : "neutral"}>
+              {job.escrow ? <StatusText tone="gold">Escrow : {job.escrow.status}</StatusText> : null}
+              <StatusText tone={job.status === "PUBLISHED" ? "brand" : "neutral"}>
                 {job.status === "PUBLISHED" ? "Active" : job.status === "IN_PROGRESS" ? "En cours" : job.status === "COMPLETED" ? "Terminée" : "Fermée"}
-              </Badge>
+              </StatusText>
             </div>
           </div>
 
@@ -90,9 +90,9 @@ export default async function PostingsPage() {
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center justify-end gap-2">
-                    <Badge variant={app.status === "ACCEPTED" ? "brand" : app.status === "REJECTED" ? "danger" : "neutral"}>
+                    <StatusText tone={app.status === "ACCEPTED" ? "brand" : app.status === "REJECTED" ? "danger" : "neutral"}>
                       {APPLICATION_STATUS_LABEL[app.status]}
-                    </Badge>
+                    </StatusText>
                     <ApplicationActions
                       applicationId={app.id}
                       status={app.status}

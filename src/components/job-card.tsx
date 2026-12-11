@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Briefcase, MapPin, Wallet } from "lucide-react";
-import { Badge, Card } from "@/components/ui";
+import { StatusText, Card } from "@/components/ui";
 import { CategoryIcon } from "@/components/category-icon";
 import { formatFcfa, formatSalary } from "@/lib/money";
 import { CONTRACT_TYPE_LABEL, JOB_TYPE_LABEL, timeAgo } from "@/lib/labels";
@@ -23,10 +23,10 @@ export function JobCard({ job }: { job: JobWithRelations }) {
       }
     >
       <div className="mb-3 flex items-center justify-between gap-2">
-        <Badge variant={isMission ? "gold" : "brand"}>
+        <StatusText tone={isMission ? "gold" : "brand"}>
           {isMission ? <Wallet className="h-3 w-3" /> : <Briefcase className="h-3 w-3" />}
           {JOB_TYPE_LABEL[job.type]}
-        </Badge>
+        </StatusText>
         <span className="text-xs text-stone-400">{timeAgo(job.createdAt)}</span>
       </div>
 

@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireSession } from "@/lib/api";
 import { formatFcfa } from "@/lib/money";
 import { APPLICATION_STATUS_LABEL, JOB_TYPE_LABEL, timeAgo } from "@/lib/labels";
-import { Badge, ButtonLink, Card, EmptyState, SectionTitle } from "@/components/ui";
+import { StatusText, ButtonLink, Card, EmptyState, SectionTitle } from "@/components/ui";
 import { WithdrawButton } from "@/components/forms/withdraw-button";
 
 export const dynamic = "force-dynamic";
@@ -48,9 +48,9 @@ export default async function MyApplicationsPage() {
                 ) : null}
               </div>
               <div className="flex items-center gap-3">
-                <Badge variant={app.status === "ACCEPTED" ? "brand" : app.status === "REJECTED" ? "danger" : "neutral"}>
+                <StatusText tone={app.status === "ACCEPTED" ? "brand" : app.status === "REJECTED" ? "danger" : "neutral"}>
                   {APPLICATION_STATUS_LABEL[app.status]}
-                </Badge>
+                </StatusText>
                 {app.status === "PENDING" ? <WithdrawButton applicationId={app.id} /> : null}
               </div>
             </Card>

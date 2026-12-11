@@ -27,7 +27,7 @@ import {
   formatDate,
   timeAgo,
 } from "@/lib/labels";
-import { Badge, Card } from "@/components/ui";
+import { StatusText, Card } from "@/components/ui";
 import { ApplyForm } from "@/components/forms/apply-form";
 import { ViewTracker } from "@/components/view-tracker";
 
@@ -102,13 +102,13 @@ export default async function JobDetailPage({ params }: { params: { slug: string
         <div>
           <Card className="p-7">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant={isMission ? "gold" : "brand"}>{JOB_TYPE_LABEL[job.type]}</Badge>
-              <Badge>
+              <StatusText tone={isMission ? "gold" : "brand"}>{JOB_TYPE_LABEL[job.type]}</StatusText>
+              <StatusText>
                 <CategoryIcon name={job.category.icon} className="h-3 w-3" />
                 {job.category.name}
-              </Badge>
-              {job.status === "IN_PROGRESS" && <Badge variant="info">Intervenant sélectionné</Badge>}
-              {job.status === "COMPLETED" && <Badge variant="brand">Mission terminée</Badge>}
+              </StatusText>
+              {job.status === "IN_PROGRESS" && <StatusText tone="info">Intervenant sélectionné</StatusText>}
+              {job.status === "COMPLETED" && <StatusText tone="brand">Mission terminée</StatusText>}
             </div>
 
             <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-stone-900">{job.title}</h1>
@@ -192,9 +192,9 @@ export default async function JobDetailPage({ params }: { params: { slug: string
             <Card className="mt-6 p-6">
               <div className="flex items-center justify-between gap-3">
                 <h2 className="font-bold text-stone-900">Suivi du paiement séquestré</h2>
-                <Badge variant={job.escrow.status === "FUNDED" ? "brand" : job.escrow.status === "DISPUTED" ? "danger" : "neutral"}>
+                <StatusText tone={job.escrow.status === "FUNDED" ? "brand" : job.escrow.status === "DISPUTED" ? "danger" : "neutral"}>
                   {ESCROW_STATUS_LABEL[job.escrow.status]}
-                </Badge>
+                </StatusText>
               </div>
               <dl className="mt-4 grid gap-3 break-words text-sm sm:grid-cols-2">
                 <div><dt className="text-stone-400">Montant bloqué</dt><dd className="font-semibold">{formatFcfa(job.escrow.amount)}</dd></div>
@@ -261,9 +261,9 @@ export default async function JobDetailPage({ params }: { params: { slug: string
                 Candidature envoyée
               </p>
               <p className="mt-1 text-sm text-stone-500">
-                Statut : <Badge variant={myApplication.status === "ACCEPTED" ? "brand" : "neutral"}>
+                Statut : <StatusText tone={myApplication.status === "ACCEPTED" ? "brand" : "neutral"}>
                   {APPLICATION_STATUS_LABEL[myApplication.status]}
-                </Badge>
+                </StatusText>
               </p>
               <Link href="/dashboard/applications" className="mt-4 inline-block text-sm font-semibold text-brand-700 hover:underline">
                 Voir mes candidatures
