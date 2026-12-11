@@ -100,6 +100,8 @@ model User {
   city         String?
   isVerified   Boolean  @default(false)
   isBanned     Boolean  @default(false)
+  // Incrémenté à chaque déconnexion : révoque les JWT déjà émis.
+  tokenVersion Int      @default(0)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 

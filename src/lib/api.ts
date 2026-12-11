@@ -59,9 +59,11 @@ export async function getActiveSession(): Promise<SessionPayload | null> {
 
   const user = await prisma.user.findUnique({
     where: { id: session.userId },
-    select: { role: true, isBanned: true },
+    select: { role: true, isBanned: true, tokenVersion: true },
   });
   if (!user || user.isBanned) return null;
+  // Un token émis avant une déconnexion n'est plus accepté.
+  if (session.tokenVersion !== user.tokenVersion) return null;
 
   return { ...session, role: user.role };
 }

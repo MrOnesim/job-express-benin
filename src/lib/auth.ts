@@ -20,6 +20,7 @@ export interface SessionPayload {
   email: string;
   role: Role;
   name: string;
+  tokenVersion: number;
 }
 
 export async function hashPassword(plain: string): Promise<string> {
@@ -53,6 +54,7 @@ export async function verifySessionToken(token: string): Promise<SessionPayload 
       email: payload.email,
       role: payload.role as Role,
       name: typeof payload.name === "string" ? payload.name : "",
+      tokenVersion: typeof payload.tokenVersion === "number" ? payload.tokenVersion : 0,
     };
   } catch {
     return null;

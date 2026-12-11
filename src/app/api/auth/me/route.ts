@@ -1,8 +1,8 @@
-import { getSession } from "@/lib/auth";
+import { getActiveSession } from "@/lib/api";
 import { handler, ok, unauthorized } from "@/lib/api";
 
 export const GET = handler(async () => {
-  const session = await getSession();
-  if (!session) throw unauthorized();
+  const session = await getActiveSession();
+  if (!session) throw unauthorized("Session invalide ou compte suspendu");
   return ok({ user: session });
 });

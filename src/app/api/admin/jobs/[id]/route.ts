@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { handler, ok, requireRole, parseBody } from "@/lib/api";
+import { handler, ok, notFound, requireRole, parseBody } from "@/lib/api";
 
 const patchSchema = z.object({
   featured: z.boolean().optional(),
@@ -12,6 +12,9 @@ export const PATCH = handler(
   async (req: Request, { params }: { params: { id: string } }) => {
     await requireRole("ADMIN");
     const data = await parseBody(req, patchSchema);
+
+    const existing = await prisma.job.findUnique({ where: { id: params.id }, select: { id: true } });
+    if (!existing) throw notFound("Annonce introuvable");
 
     const job = await prisma.job.update({
       where: { id: params.id },

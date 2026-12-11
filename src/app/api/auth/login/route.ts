@@ -19,6 +19,7 @@ export const POST = handler(async (req: Request) => {
     email: user.email,
     role: user.role,
     name: `${user.firstName} ${user.lastName}`,
+    tokenVersion: user.tokenVersion,
   });
   await setSessionCookie(token);
 
