@@ -1,0 +1,15 @@
+/**
+ * Job Express Bénin - Disputes Module
+ * Dispute management for escrow payments
+ */
+
+import { Module } from '@nestjs/common';
+import { DisputesController } from './disputes.controller';
+import { DisputesService } from './disputes.service';
+
+@Module({
+  controllers: [DisputesController],
+  providers: [DisputesService],
+  exports: [DisputesService],
+})
+export class DisputesModule {}

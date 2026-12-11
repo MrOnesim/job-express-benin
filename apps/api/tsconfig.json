@@ -1,0 +1,15 @@
+{
+  "extends": "@job-express/config/tsconfig/nestjs.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["src/*"],
+      "@job-express/shared/*": ["../../packages/shared/src/*"],
+      "@job-express/ui/*": ["../../packages/ui/src/*"],
+      "@job-express/config/*": ["../../packages/config/*"],
+      "@job-express/database/*": ["../../packages/database/src/*"]
+    }
+  },
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "dist", "**/*.spec.ts"]
+}

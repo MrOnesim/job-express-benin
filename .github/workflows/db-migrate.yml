@@ -1,0 +1,84 @@
+name: Database Migration
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target environment'
+        required: true
+        type: choice
+        options:
+          - staging
+          - production
+      action:
+        description: 'Migration action'
+        required: true
+        type: choice
+        options:
+          - deploy
+          - status
+          - resolve
+
+jobs:
+  migrate:
+    name: Database Migration
+    runs-on: ubuntu-latest
+    environment: ${{ github.event.inputs.environment }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v3
+        with:
+          version: '9'
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma Client
+        run: pnpm run db:generate
+
+      - name: Run migration deploy
+        if: github.event.inputs.action == 'deploy'
+        run: pnpm run db:migrate deploy
+        env:
+          DATABASE_URL: ${{ github.event.inputs.environment == 'staging' && secrets.STAGING_DATABASE_URL || secrets.PROD_DATABASE_URL }}
+
+      - name: Check migration status
+        if: github.event.inputs.action == 'status'
+        run: pnpm run db:migrate status
+        env:
+          DATABASE_URL: ${{ github.event.inputs.environment == 'staging' && secrets.STAGING_DATABASE_URL || secrets.PROD_DATABASE_URL }}
+
+      - name: Resolve migration
+        if: github.event.inputs.action == 'resolve'
+        run: pnpm run db:migrate resolve --applied
+        env:
+          DATABASE_URL: ${{ github.event.inputs.environment == 'staging' && secrets.STAGING_DATABASE_URL || secrets.PROD_DATABASE_URL }}
+
+      - name: Notify migration result
+        if: ${{ secrets.SLACK_WEBHOOK_URL != '' }}
+        uses: slackapi/slack-github-action@v1.24.0
+        with:
+          payload: |
+            {
+              "text": "📦 Database migration ${{ job.status }} for ${{ github.event.inputs.environment }}",
+              "blocks": [
+                {
+                  "type": "section",
+                  "text": {
+                    "type": "mrkdwn",
+                    "text": "📦 *Database migration ${{ job.status }}* for ${{ github.event.inputs.environment }}\n*Action:* ${{ github.event.inputs.action }}\n*Workflow:* ${{ github.workflow }}"
+                  }
+                }
+              ]
+            }
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}

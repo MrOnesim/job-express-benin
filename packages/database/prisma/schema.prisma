@@ -1,0 +1,818 @@
+// Prisma Schema for Job Express Bénin
+// Generated with Prisma 5.7.0
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Enums
+enum UserRole {
+  CANDIDATE
+  EMPLOYER
+  ADMIN
+  MODERATOR
+  WORKER
+  CLIENT
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+  BANNED
+}
+
+enum ExperienceLevel {
+  ENTRY
+  JUNIOR
+  MID
+  SENIOR
+  LEAD
+  EXECUTIVE
+}
+
+enum EducationLevel {
+  NONE
+  HIGH_SCHOOL
+  BACHELOR
+  MASTER
+  PHD
+  OTHER
+}
+
+enum JobType {
+  FULL_TIME
+  PART_TIME
+  CONTRACT
+  INTERNSHIP
+  FREELANCE
+  REMOTE
+}
+
+enum JobStatus {
+  DRAFT
+  PUBLISHED
+  PAUSED
+  CLOSED
+  EXPIRED
+  ARCHIVED
+  OPEN
+  ASSIGNED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  DISPUTED
+}
+
+enum RemoteOption {
+  ON_SITE
+  HYBRID
+  REMOTE
+}
+
+enum ApplicationStatus {
+  PENDING
+  REVIEWING
+  SHORTLISTED
+  INTERVIEW_SCHEDULED
+  INTERVIEWED
+  OFFERED
+  HIRED
+  REJECTED
+  WITHDRAWN
+  ACCEPTED
+}
+
+enum MessageType {
+  TEXT
+  FILE
+  IMAGE
+  SYSTEM
+  LOCATION
+}
+
+enum TransactionType {
+  JOB_POSTING
+  FEATURED_JOB
+  CANDIDATE_BOOST
+  SUBSCRIPTION
+  COMMISSION
+  ESCROW_DEPOSIT
+  ESCROW_RELEASE
+  ESCROW_REFUND
+  PLATFORM_FEE
+  WITHDRAWAL
+  DEPOSIT
+}
+
+enum TransactionStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  REFUNDED
+  CANCELLED
+}
+
+enum PaymentProvider {
+  FLUTTERWAVE
+  STRIPE
+  MANUAL
+  MTN_MOBILE_MONEY
+  MOOV_MONEY
+  CELTIIS_CASH
+}
+
+enum RatingType {
+  EMPLOYER_TO_CANDIDATE
+  CANDIDATE_TO_EMPLOYER
+  JOB
+  WORKER
+  CLIENT
+}
+
+enum NotificationType {
+  JOB_APPLICATION
+  APPLICATION_STATUS
+  NEW_MESSAGE
+  JOB_MATCH
+  PAYMENT
+  SYSTEM
+  REVIEW
+  PAYMENT_RECEIVED
+  PAYMENT_RELEASED
+  DISPUTE_CREATED
+  DISPUTE_RESOLVED
+  VERIFICATION_APPROVED
+  VERIFICATION_REJECTED
+  JOB_CREATED
+  JOB_ASSIGNED
+  APPLICATION_RECEIVED
+  APPLICATION_ACCEPTED
+  APPLICATION_REJECTED
+  MESSAGE_RECEIVED
+  RATING_RECEIVED
+}
+
+enum CompanySize {
+  STARTUP
+  SMALL
+  MEDIUM
+  LARGE
+  ENTERPRISE
+}
+
+enum Availability {
+  IMMEDIATE
+  TWO_WEEKS
+  ONE_MONTH
+  NEGOTIABLE
+}
+
+enum BudgetType {
+  FIXED
+  HOURLY
+  DAILY
+  NEGOTIABLE
+}
+
+enum VerificationLevel {
+  NONE
+  PHONE
+  IDENTITY
+  SKILLS
+  FULL
+}
+
+enum EscrowStatus {
+  CREATED
+  FUNDED
+  HELD
+  RELEASED
+  REFUNDED
+  DISPUTED
+}
+
+enum ReleaseTrigger {
+  CLIENT_CONFIRMATION
+  WORKER_COMPLETION
+  AUTO_RELEASE
+  ADMIN_ACTION
+  DISPUTE_RESOLUTION
+}
+
+enum DisputeStatus {
+  OPEN
+  UNDER_REVIEW
+  RESOLVED_WORKER
+  RESOLVED_CLIENT
+  RESOLVED_SPLIT
+  CLOSED
+}
+
+enum DisputeReason {
+  WORK_NOT_DELIVERED
+  POOR_QUALITY
+  PAYMENT_ISSUE
+  SCOPE_CHANGE
+  COMMUNICATION
+  OTHER
+}
+
+enum OTPPurpose {
+  REGISTER
+  LOGIN
+  RESET_PASSWORD
+  VERIFY_PHONE
+}
+
+enum KYCDocumentType {
+  NATIONAL_ID
+  PASSPORT
+  DRIVING_LICENSE
+  VOTER_CARD
+}
+
+enum SkillVerificationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+// Models
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  password      String
+  firstName     String
+  lastName      String
+  phone         String?
+  avatar        String?
+  role          UserRole  @default(CANDIDATE)
+  status        UserStatus @default(ACTIVE)
+  isVerified    Boolean   @default(false)
+  isActive      Boolean   @default(true)
+  lastLoginAt   DateTime?
+  emailVerifiedAt DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // Relations
+  candidateProfile   CandidateProfile?
+  employerProfile    EmployerProfile?
+  workerProfile      WorkerProfile?
+  clientProfile      ClientProfile?
+  sentMessages       Message[]       @relation("SentMessages")
+  receivedMessages   Message[]       @relation("ReceivedMessages")
+  conversations      Conversation[]  @relation("ConversationParticipants")
+  applications       Application[]
+  savedJobs          SavedJob[]
+  ratingsGiven       Rating[]        @relation("RatingsGiven")
+  ratingsReceived    Rating[]        @relation("RatingsReceived")
+  notifications      Notification[]
+  transactions       Transaction[]
+  refreshTokens      RefreshToken[]
+  disputesRaised     Dispute[]       @relation("DisputeRaisedBy")
+  disputesResolved   Dispute[]       @relation("DisputeResolvedBy")
+  disputeEvidence    DisputeEvidence[]
+
+  @@index([email])
+  @@index([role])
+  @@index([status])
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  revokedAt DateTime?
+
+  @@index([userId])
+  @@index([token])
+}
+
+model CandidateProfile {
+  id                    String    @id @default(cuid())
+  userId                String    @unique
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  headline              String?
+  bio                   String?
+  skills                String[]  @default([])
+  experienceLevel       ExperienceLevel?
+  educationLevel        EducationLevel?
+  preferredJobTypes     JobType[] @default([])
+  preferredLocations    String[]  @default([])
+  salaryExpectationMin  Int?
+  salaryExpectationMax  Int?
+  availability          Availability?
+  cvUrl                 String?
+  linkedinUrl           String?
+  portfolioUrl          String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@index([experienceLevel])
+  @@index([skills])
+}
+
+model EmployerProfile {
+  id                String       @id @default(cuid())
+  userId            String       @unique
+  user              User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  companyName       String
+  companyDescription String?
+  companyWebsite    String?
+  companyLogo       String?
+  companySize       CompanySize?
+  industry          String
+  address           String
+  city              String
+  latitude          Float?
+  longitude         Float?
+  location          Unsupported("geography(Point, 4326)")?
+  verifiedAt        DateTime?
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  jobs              Job[]
+
+  @@index([userId])
+  @@index([city])
+  @@index([industry])
+  @@index([companySize])
+}
+
+model WorkerProfile {
+  id                    String    @id @default(cuid())
+  userId                String    @unique
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bio                   String?
+  skills                String[]  @default([])
+  categories            JobCategory[] @relation("WorkerCategories")
+  hourlyRate            Int?
+  dailyRate             Int?
+  rating                Float     @default(0)
+  reviewCount           Int       @default(0)
+  completedJobsCount    Int       @default(0)
+  cancelledJobsCount    Int       @default(0)
+  responseTimeMinutes   Int       @default(0)
+  isAvailable           Boolean   @default(true)
+  availabilityRadius    Int       @default(50)
+  latitude              Float?
+  longitude             Float?
+  city                  String?
+  verifiedSkills        VerifiedSkill[]
+  portfolio             PortfolioItem[]
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@index([city])
+  @@index([isAvailable])
+  @@index([rating])
+}
+
+model ClientProfile {
+  id                    String    @id @default(cuid())
+  userId                String    @unique
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  companyName           String?
+  companyDescription    String?
+  rating                Float     @default(0)
+  reviewCount           Int       @default(0)
+  postedJobsCount       Int       @default(0)
+  completedJobsCount    Int       @default(0)
+  cancelledJobsCount    Int       @default(0)
+  totalSpent            Int       @default(0)
+  paymentMethods        Json      @default("[]")
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+}
+
+model VerifiedSkill {
+  id                    String    @id @default(cuid())
+  workerProfileId       String
+  workerProfile         WorkerProfile @relation(fields: [workerProfileId], references: [id], onDelete: Cascade)
+  skill                 String
+  category              JobCategory @relation(fields: [categoryId], references: [id])
+  categoryId            String
+  status                SkillVerificationStatus @default(PENDING)
+  verifiedAt            DateTime?
+  verifiedBy            String?
+  evidence              String[]  @default([])
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([workerProfileId])
+  @@index([skill])
+  @@index([status])
+}
+
+model PortfolioItem {
+  id                    String    @id @default(cuid())
+  workerProfileId       String
+  workerProfile         WorkerProfile @relation(fields: [workerProfileId], references: [id], onDelete: Cascade)
+  title                 String
+  description           String
+  images                String[]  @default([])
+  category              JobCategory @relation(fields: [categoryId], references: [id])
+  categoryId            String
+  completedAt           DateTime
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([workerProfileId])
+  @@index([categoryId])
+}
+
+model JobCategory {
+  id          String       @id @default(cuid())
+  slug        String       @unique
+  name        String
+  description String?
+  icon        String?
+  parentId    String?
+  parent      JobCategory? @relation("CategoryHierarchy", fields: [parentId], references: [id])
+  children    JobCategory[] @relation("CategoryHierarchy")
+  order       Int          @default(0)
+  isActive    Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  jobs        Job[]
+  workerProfiles WorkerProfile[] @relation("WorkerCategories")
+  verifiedSkills VerifiedSkill[]
+  portfolioItems PortfolioItem[]
+
+  @@index([slug])
+  @@index([parentId])
+  @@index([isActive])
+}
+
+model Skill {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  name      String
+  category  String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@index([slug])
+  @@index([category])
+  @@index([isActive])
+}
+
+model Job {
+  id                  String      @id @default(cuid())
+  clientId            String
+  client              User        @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  workerId            String?
+  worker              User?       @relation(fields: [workerId], references: [id])
+  selectedWorkerId    String?
+  selectedWorker      User?       @relation(fields: [selectedWorkerId], references: [id])
+  title               String
+  slug                String      @unique
+  description         String
+  categoryId          String
+  category            JobCategory @relation(fields: [categoryId], references: [id])
+  subcategory         String?
+  budget              Int
+  budgetType          BudgetType  @default(FIXED)
+  estimatedDuration   Int?
+  latitude            Float
+  longitude           Float
+  address             String
+  city                String
+  isUrgent            Boolean     @default(false)
+  expiresAt           DateTime?
+  startedAt           DateTime?
+  completedAt         DateTime?
+  status              JobStatus   @default(DRAFT)
+  currentApplicationsCount Int    @default(0)
+  escrowAccount       EscrowAccount?
+  applications        Application[]
+  ratings             Rating[]
+  transactions        Transaction[]
+  disputes            Dispute[]
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+
+  @@index([clientId])
+  @@index([workerId])
+  @@index([selectedWorkerId])
+  @@index([slug])
+  @@index([status])
+  @@index([city])
+  @@index([categoryId])
+  @@index([isUrgent])
+  @@index([createdAt])
+}
+
+model Application {
+  id            String             @id @default(cuid())
+  jobId         String
+  job           Job                @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  workerId      String
+  worker        User               @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  coverLetter   String?
+  proposedBudget Int?
+  proposedDuration Int?
+  status        ApplicationStatus  @default(PENDING)
+  appliedAt     DateTime           @default(now())
+  reviewedAt    DateTime?
+  reviewedBy    String?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  ratings       Rating[]
+  transactions  Transaction[]
+
+  @@unique([jobId, workerId])
+  @@index([jobId])
+  @@index([workerId])
+  @@index([status])
+  @@index([appliedAt])
+}
+
+model Conversation {
+  id                String   @id @default(cuid())
+  participantIds    String[]
+  jobId             String?
+  job               Job?     @relation(fields: [jobId], references: [id])
+  applicationId     String?
+  application       Application? @relation(fields: [applicationId], references: [id])
+  lastMessageAt     DateTime @default(now())
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  messages          Message[]
+  participantsRel   User[]   @relation("ConversationParticipants")
+
+  @@index([participantIds])
+  @@index([jobId])
+  @@index([applicationId])
+  @@index([lastMessageAt])
+}
+
+model Message {
+  id            String      @id @default(cuid())
+  senderId      String
+  sender        User        @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+  receiverId    String
+  receiver      User        @relation("ReceivedMessages", fields: [receiverId], references: [id], onDelete: Cascade)
+  conversationId String
+  conversation  Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  jobId         String?
+  job           Job?        @relation(fields: [jobId], references: [id])
+  applicationId String?
+  application   Application? @relation(fields: [applicationId], references: [id])
+  content       String
+  type          MessageType @default(TEXT)
+  fileUrl       String?
+  fileName      String?
+  fileSize      Int?
+  readAt        DateTime?
+  createdAt     DateTime    @default(now())
+
+  @@index([senderId])
+  @@index([receiverId])
+  @@index([conversationId])
+  @@index([createdAt])
+  @@index([readAt])
+}
+
+model EscrowAccount {
+  id                    String      @id @default(cuid())
+  jobId                 String      @unique
+  job                   Job         @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  clientId              String
+  client                User        @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  workerId              String?
+  worker                User?       @relation(fields: [workerId], references: [id])
+  amount                Int
+  platformFee           Int         @default(0)
+  workerAmount          Int
+  status                EscrowStatus @default(CREATED)
+  paymentProvider       PaymentProvider?
+  paymentReference      String?
+  fundedAt              DateTime?
+  releasedAt            DateTime?
+  refundedAt            DateTime?
+  autoReleaseAt         DateTime?
+  releaseTriggeredBy    ReleaseTrigger?
+  disputeId             String?
+  transactions          Transaction[]
+  createdAt             DateTime    @default(now())
+  updatedAt             DateTime    @updatedAt
+
+  @@index([clientId])
+  @@index([workerId])
+  @@index([status])
+  @@index([jobId])
+  @@index([createdAt])
+}
+
+model Transaction {
+  id                      String            @id @default(cuid())
+  userId                  String
+  user                    User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jobId                   String?
+  job                     Job?              @relation(fields: [jobId], references: [id])
+  applicationId           String?
+  application             Application?      @relation(fields: [applicationId], references: [id])
+  escrowAccountId         String?
+  escrowAccount           EscrowAccount?    @relation(fields: [escrowAccountId], references: [id])
+  type                    TransactionType
+  amount                  Int
+  currency                String            @default("XOF")
+  status                  TransactionStatus @default(PENDING)
+  provider                PaymentProvider
+  providerTransactionId   String?
+  providerReference       String?
+  providerResponse        Json?
+  metadata                Json?
+  idempotencyKey          String?           @unique
+  failedReason            String?
+  completedAt             DateTime?
+  processedAt             DateTime?
+  createdAt               DateTime          @default(now())
+  updatedAt               DateTime          @updatedAt
+
+  @@index([userId])
+  @@index([jobId])
+  @@index([applicationId])
+  @@index([escrowAccountId])
+  @@index([status])
+  @@index([providerTransactionId])
+  @@index([idempotencyKey])
+  @@index([createdAt])
+}
+
+model Dispute {
+  id                    String      @id @default(cuid())
+  escrowAccountId       String
+  escrowAccount         EscrowAccount @relation(fields: [escrowAccountId], references: [id], onDelete: Cascade)
+  jobId                 String
+  job                   Job         @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  raisedBy              String
+  raisedByUser          User        @relation("DisputeRaisedBy", fields: [raisedBy], references: [id], onDelete: Cascade)
+  reason                DisputeReason
+  description           String
+  status                DisputeStatus @default(OPEN)
+  evidence              DisputeEvidence[]
+  resolution            Json?
+  resolvedAt            DateTime?
+  resolvedBy            String?
+  resolvedByUser        User?       @relation("DisputeResolvedBy", fields: [resolvedBy], references: [id])
+  createdAt             DateTime    @default(now())
+  updatedAt             DateTime    @updatedAt
+
+  @@index([escrowAccountId])
+  @@index([jobId])
+  @@index([raisedBy])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model DisputeEvidence {
+  id            String   @id @default(cuid())
+  disputeId     String
+  dispute       Dispute  @relation(fields: [disputeId], references: [id], onDelete: Cascade)
+  submittedBy   String
+  submittedByUser User   @relation(fields: [submittedBy], references: [id], onDelete: Cascade)
+  type          String
+  content       String
+  description   String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([disputeId])
+  @@index([submittedBy])
+}
+
+model Rating {
+  id            String      @id @default(cuid())
+  fromUserId    String
+  fromUser      User        @relation("RatingsGiven", fields: [fromUserId], references: [id], onDelete: Cascade)
+  toUserId      String
+  toUser        User        @relation("RatingsReceived", fields: [toUserId], references: [id], onDelete: Cascade)
+  jobId         String?
+  job           Job?        @relation(fields: [jobId], references: [id])
+  applicationId String?
+  application   Application? @relation(fields: [applicationId], references: [id])
+  score         Int
+  comment       String?
+  type          RatingType
+  isPublic      Boolean     @default(true)
+  criteria      Json?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@index([fromUserId])
+  @@index([toUserId])
+  @@index([jobId])
+  @@index([applicationId])
+  @@index([type])
+}
+
+model Notification {
+  id        String            @id @default(cuid())
+  userId    String
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  title     String
+  message   String
+  data      Json?
+  readAt    DateTime?
+  createdAt DateTime          @default(now())
+
+  @@index([userId])
+  @@index([type])
+  @@index([readAt])
+  @@index([createdAt])
+}
+
+model SavedJob {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jobId     String
+  job       Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, jobId])
+  @@index([userId])
+  @@index([jobId])
+}
+
+model AdminAuditLog {
+  id        String   @id @default(cuid())
+  adminId   String
+  action    String
+  entityType String
+  entityId  String
+  oldData   Json?
+  newData   Json?
+  createdAt DateTime @default(now())
+
+  @@index([adminId])
+  @@index([entityType])
+  @@index([entityId])
+  @@index([createdAt])
+}
+
+model SystemConfig {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  value       String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([key])
+}
+
+model OTP {
+  id        String      @id @default(cuid())
+  phone     String
+  code      String
+  purpose   OTPPurpose
+  attempts  Int         @default(0)
+  expiresAt DateTime
+  createdAt DateTime    @default(now())
+
+  @@index([phone])
+  @@index([purpose])
+}
+
+model KYCDocument {
+  id            String              @id @default(cuid())
+  userId        String
+  user          User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type          KYCDocumentType
+  documentNumber String
+  frontImage    String
+  backImage     String?
+  selfieImage   String
+  status        SkillVerificationStatus @default(PENDING)
+  verifiedAt    DateTime?
+  verifiedBy    String?
+  rejectionReason String?
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+
+  @@index([userId])
+  @@index([type])
+  @@index([status])
+}

@@ -1,0 +1,209 @@
+# Job Express Bénin - Prometheus Alerting Rules
+# Alerts for monitoring and on-call notifications
+
+groups:
+  - name: job-express-api
+    interval: 30s
+    rules:
+      # High-level service alerts
+      - alert: ServiceDown
+        expr: up{job="job-express-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          team: backend
+        annotations:
+          summary: "Job Express API is down"
+          description: "API has been down for more than 1 minute"
+          runbook_url: "https://github.com/job-express-benin/docs/blob/main/runbooks/service-down.md"
+
+      - alert: ServiceDegraded
+        expr: |
+          (
+            rate(http_requests_total{status_code=~"5.."}[5m])
+            /
+            rate(http_requests_total[5m])
+          ) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+          team: backend
+        annotations:
+          summary: "High error rate detected"
+          description: "Error rate (5xx) is above 5% for 5 minutes"
+          runbook_url: "https://github.com/job-express-benin/docs/blob/main/runbooks/high-error-rate.md"
+
+      # Latency alerts
+      - alert: HighLatencyP95
+        expr: histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[5m])) > 2
+        for: 5m
+        labels:
+          severity: warning
+          team: backend
+        annotations:
+          summary: "High P95 latency"
+          description: "P95 latency is above 2 seconds for 5 minutes"
+          runbook_url: "https://github.com/job-express-benin/docs/blob/main/runbooks/high-latency.md"
+
+      - alert: HighLatencyP99
+        expr: histogram_quantile(0.99, rate(http_request_duration_seconds_bucket[5m])) > 5
+        for: 2m
+        labels:
+          severity: critical
+          team: backend
+        annotations:
+          summary: "Critical P99 latency"
+          description: "P99 latency is above 5 seconds for 2 minutes"
+
+      # Resource alerts
+      - alert: HighMemoryUsage
+        expr: (nodejs_memory_heap_used_bytes / nodejs_memory_heap_total_bytes) > 0.9
+        for: 5m
+        labels:
+          severity: warning
+          team: backend
+        annotations:
+          summary: "High memory usage"
+          description: "Heap usage is above 90% for 5 minutes"
+
+      - alert: HighCPUUsage
+        expr: rate(nodejs_cpu_seconds_total[5m]) > 0.8
+        for: 5m
+        labels:
+          severity: warning
+          team: backend
+        annotations:
+          summary: "High CPU usage"
+          description: "CPU usage is above 80% for 5 minutes"
+
+      - alert: DatabaseConnectionsHigh
+        expr: db_connections_active > 80
+        for: 5m
+        labels:
+          severity: warning
+          team: backend
+        annotations:
+          summary: "High database connections"
+          description: "Active database connections above 80"
+
+      # Business metrics alerts
+      - alert: PaymentFailureRateHigh
+        expr: |
+          (
+            rate(payments_failed_total[5m])
+            /
+            rate(payments_initiated_total[5m])
+          ) > 0.1
+        for: 5m
+        labels:
+          severity: critical
+          team: payments
+        annotations:
+          summary: "High payment failure rate"
+          description: "Payment failure rate is above 10% for 5 minutes"
+          runbook_url: "https://github.com/job-express-benin/docs/blob/main/runbooks/payment-failures.md"
+
+      - alert: ZeroApplications
+        expr: rate(applications_submitted_total[30m]) == 0
+        for: 30m
+        labels:
+          severity: warning
+          team: product
+        annotations:
+          summary: "No applications submitted"
+          description: "No job applications submitted in the last 30 minutes"
+
+      - alert: ZeroJobPosts
+        expr: rate(jobs_created_total[1h]) == 0
+        for: 1h
+        labels:
+          severity: warning
+          team: product
+        annotations:
+          summary: "No new job posts"
+          description: "No new job posts created in the last hour"
+
+      # Security alerts
+      - alert: HighRateLimitHits
+        expr: rate(rate_limit_hits_total[5m]) > 100
+        for: 2m
+        labels:
+          severity: warning
+          team: security
+        annotations:
+          summary: "High rate limit hits"
+          description: "Rate limit hits exceed 100/second for 2 minutes"
+
+      - alert: HighAuthFailures
+        expr: rate(auth_failures_total[5m]) > 50
+        for: 5m
+        labels:
+          severity: warning
+          team: security
+        annotations:
+          summary: "High authentication failures"
+          description: "Authentication failures exceed 50/second for 5 minutes"
+
+      - alert: SuspiciousActivityDetected
+        expr: rate(suspicious_activity_total{severity="high"}[5m]) > 0
+        for: 1m
+        labels:
+          severity: critical
+          team: security
+        annotations:
+          summary: "High severity suspicious activity detected"
+          description: "Suspicious activity with high severity detected"
+          runbook_url: "https://github.com/job-express-benin/docs/blob/main/runbooks/suspicious-activity.md"
+
+      - alert: CSRFFailures
+        expr: rate(csrf_failures_total[5m]) > 10
+        for: 5m
+        labels:
+          severity: warning
+          team: security
+        annotations:
+          summary: "High CSRF failures"
+          description: "CSRF token failures exceed 10/second for 5 minutes"
+
+      # External dependency alerts
+      - alert: FlutterwaveAPIDown
+        expr: probe_success{job="flutterwave"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          team: payments
+        annotations:
+          summary: "Flutterwave API is unreachable"
+          description: "Flutterwave API health check failing for 2 minutes"
+
+      - alert: StripeAPIDown
+        expr: probe_success{job="stripe"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          team: payments
+        annotations:
+          summary: "Stripe API is unreachable"
+          description: "Stripe API health check failing for 2 minutes"
+
+      # Queue alerts
+      - alert: QueueBacklog
+        expr: queue_size > 1000
+        for: 10m
+        labels:
+          severity: warning
+          team: backend
+        annotations:
+          summary: "Queue backlog detected"
+          description: "Queue size exceeds 1000 for 10 minutes"
+
+      # Cache alerts
+      - alert: LowCacheHitRate
+        expr: cache_hit_rate < 50
+        for: 15m
+        labels:
+          severity: warning
+          team: backend
+        annotations:
+          summary: "Low cache hit rate"
+          description: "Cache hit rate below 50% for 15 minutes"

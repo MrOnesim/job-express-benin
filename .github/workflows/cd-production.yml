@@ -1,0 +1,358 @@
+name: CD Production
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to deploy (tag name)'
+        required: true
+        type: string
+      skip-tests:
+        description: 'Skip tests (emergency only - requires approval)'
+        type: boolean
+        default: false
+      force-deploy:
+        description: 'Force deploy without approval (emergency only)'
+        type: boolean
+        default: false
+
+env:
+  NODE_VERSION: '20'
+  PNPM_VERSION: '9'
+
+jobs:
+  pre-deploy-validation:
+    name: Pre-Deploy Validation
+    runs-on: ubuntu-latest
+    if: github.event.inputs.skip-tests != 'true'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.version || github.event.release.tag_name }}
+          fetch-depth: 0
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v3
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma Client
+        run: pnpm run db:generate
+
+      - name: Build all apps
+        run: pnpm run build
+
+      - name: Run unit tests
+        run: pnpm run test --if-present
+        env:
+          DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+          JWT_SECRET: ${{ secrets.PROD_JWT_SECRET }}
+          JWT_REFRESH_SECRET: ${{ secrets.PROD_JWT_REFRESH_SECRET }}
+          BETTER_AUTH_SECRET: ${{ secrets.PROD_BETTER_AUTH_SECRET }}
+          BETTER_AUTH_URL: ${{ secrets.PROD_BETTER_AUTH_URL }}
+
+      - name: Run security audit
+        run: pnpm audit --audit-level=high
+        continue-on-error: true
+
+      - name: Check for secrets
+        uses: trufflesecurity/trufflehog@main
+        with:
+          path: ./
+          base: main
+          head: HEAD
+
+      - name: Verify Docker images exist
+        run: |
+          docker pull ${{ secrets.DOCKERHUB_USERNAME }}/job-express-api:${{ github.event.inputs.version || github.event.release.tag_name }}
+          docker pull ${{ secrets.DOCKERHUB_USERNAME }}/job-express-web:${{ github.event.inputs.version || github.event.release.tag_name }}
+          docker pull ${{ secrets.DOCKERHUB_USERNAME }}/job-express-admin:${{ github.event.inputs.version || github.event.release.tag_name }}
+
+  production-approval:
+    name: Production Approval Gate
+    runs-on: ubuntu-latest
+    needs: pre-deploy-validation
+    if: github.event.inputs.force-deploy != 'true'
+    environment: production
+    steps:
+      - name: Wait for manual approval
+        uses: trstringer/manual-approval@v1
+        with:
+          secret: ${{ github.token }}
+          approvers: ${{ secrets.PROD_APPROVERS }}
+          minimum-approvals: 2
+          issue-title: "Production Deployment Approval Required"
+          issue-body: |
+            ## Production Deployment Request
+
+            **Version:** ${{ github.event.inputs.version || github.event.release.tag_name }}
+            **Commit:** ${{ github.sha }}
+            **Branch:** ${{ github.ref_name }}
+            **Requested by:** ${{ github.actor }}
+
+            ### Changes
+            - This deployment will update the production environment
+            - All pre-deploy validation checks have passed
+            - Requires 2 approvals from authorized personnel
+
+            ### Checklist
+            - [ ] Database migrations reviewed
+            - [ ] Breaking changes documented
+            - [ ] Rollback plan confirmed
+            - [ ] Stakeholders notified
+
+  deploy-production:
+    name: Deploy to Production
+    runs-on: ubuntu-latest
+    needs: [pre-deploy-validation, production-approval]
+    environment: production
+    if: github.event.inputs.force-deploy != 'true'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.version || github.event.release.tag_name }}
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v3
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma Client
+        run: pnpm run db:generate
+
+      - name: Build all apps
+        run: pnpm run build
+
+      - name: Deploy API to Railway (Production)
+        if: ${{ secrets.RAILWAY_TOKEN_PROD != '' }}
+        uses: railwayapp/railway-deploy@v1
+        with:
+          token: ${{ secrets.RAILWAY_TOKEN_PROD }}
+          service: job-express-api-prod
+          environment: production
+
+      - name: Deploy Web to Vercel (Production)
+        if: ${{ secrets.VERCEL_TOKEN != '' }}
+        uses: amondnet/vercel-action@v25
+        with:
+          vercel-token: ${{ secrets.VERCEL_TOKEN }}
+          vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
+          vercel-project-id: ${{ secrets.VERCEL_WEB_PROJECT_ID }}
+          vercel-args: '--prod'
+          working-directory: ./apps/web
+        env:
+          NEXT_PUBLIC_API_URL: ${{ secrets.PROD_API_URL }}
+          NEXT_PUBLIC_APP_URL: ${{ secrets.PROD_WEB_URL }}
+          NEXT_PUBLIC_ADMIN_URL: ${{ secrets.PROD_ADMIN_URL }}
+
+      - name: Deploy Admin to Vercel (Production)
+        if: ${{ secrets.VERCEL_TOKEN != '' }}
+        uses: amondnet/vercel-action@v25
+        with:
+          vercel-token: ${{ secrets.VERCEL_TOKEN }}
+          vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
+          vercel-project-id: ${{ secrets.VERCEL_ADMIN_PROJECT_ID }}
+          vercel-args: '--prod'
+          working-directory: ./apps/admin
+        env:
+          NEXT_PUBLIC_API_URL: ${{ secrets.PROD_API_URL }}
+          NEXT_PUBLIC_APP_URL: ${{ secrets.PROD_WEB_URL }}
+          NEXT_PUBLIC_ADMIN_URL: ${{ secrets.PROD_ADMIN_URL }}
+
+      - name: Run database migrations (Production)
+        if: ${{ secrets.PROD_DATABASE_URL != '' }}
+        run: pnpm run db:migrate deploy
+        env:
+          DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+
+      - name: Run production smoke tests
+        if: ${{ secrets.PROD_API_URL != '' }}
+        run: |
+          sleep 30
+          curl -f ${{ secrets.PROD_API_URL }}/health || exit 1
+          curl -f ${{ secrets.PROD_WEB_URL }} || exit 1
+          curl -f ${{ secrets.PROD_ADMIN_URL }} || exit 1
+          echo "Production smoke tests passed"
+
+      - name: Create GitHub Release
+        if: github.event_name == 'workflow_dispatch'
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: ${{ github.event.inputs.version }}
+          name: Release ${{ github.event.inputs.version }}
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Notify deployment
+        if: ${{ secrets.SLACK_WEBHOOK_URL != '' }}
+        uses: slackapi/slack-github-action@v1.24.0
+        with:
+          payload: |
+            {
+              "text": "✅ Production deployment completed for Job Express Bénin",
+              "blocks": [
+                {
+                  "type": "section",
+                  "text": {
+                    "type": "mrkdwn",
+                    "text": "✅ *Production deployment completed* for Job Express Bénin\n*Version:* ${{ github.event.inputs.version || github.event.release.tag_name }}\n*Commit:* ${{ github.sha }}\n*Deployed by:* ${{ github.actor }}"
+                  }
+                }
+              ]
+            }
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+
+  emergency-deploy:
+    name: Emergency Deploy (No Approval)
+    runs-on: ubuntu-latest
+    needs: pre-deploy-validation
+    if: github.event.inputs.force-deploy == 'true'
+    environment: production
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.version || github.event.release.tag_name }}
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v3
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma Client
+        run: pnpm run db:generate
+
+      - name: Build all apps
+        run: pnpm run build
+
+      - name: Deploy API to Railway (Production)
+        if: ${{ secrets.RAILWAY_TOKEN_PROD != '' }}
+        uses: railwayapp/railway-deploy@v1
+        with:
+          token: ${{ secrets.RAILWAY_TOKEN_PROD }}
+          service: job-express-api-prod
+          environment: production
+
+      - name: Deploy Web to Vercel (Production)
+        if: ${{ secrets.VERCEL_TOKEN != '' }}
+        uses: amondnet/vercel-action@v25
+        with:
+          vercel-token: ${{ secrets.VERCEL_TOKEN }}
+          vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
+          vercel-project-id: ${{ secrets.VERCEL_WEB_PROJECT_ID }}
+          vercel-args: '--prod'
+          working-directory: ./apps/web
+        env:
+          NEXT_PUBLIC_API_URL: ${{ secrets.PROD_API_URL }}
+          NEXT_PUBLIC_APP_URL: ${{ secrets.PROD_WEB_URL }}
+          NEXT_PUBLIC_ADMIN_URL: ${{ secrets.PROD_ADMIN_URL }}
+
+      - name: Deploy Admin to Vercel (Production)
+        if: ${{ secrets.VERCEL_TOKEN != '' }}
+        uses: amondnet/vercel-action@v25
+        with:
+          vercel-token: ${{ secrets.VERCEL_TOKEN }}
+          vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
+          vercel-project-id: ${{ secrets.VERCEL_ADMIN_PROJECT_ID }}
+          vercel-args: '--prod'
+          working-directory: ./apps/admin
+        env:
+          NEXT_PUBLIC_API_URL: ${{ secrets.PROD_API_URL }}
+          NEXT_PUBLIC_APP_URL: ${{ secrets.PROD_WEB_URL }}
+          NEXT_PUBLIC_ADMIN_URL: ${{ secrets.PROD_ADMIN_URL }}
+
+      - name: Run database migrations (Production)
+        if: ${{ secrets.PROD_DATABASE_URL != '' }}
+        run: pnpm run db:migrate deploy
+        env:
+          DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+
+      - name: Alert emergency deployment
+        if: ${{ secrets.SLACK_WEBHOOK_URL != '' }}
+        uses: slackapi/slack-github-action@v1.24.0
+        with:
+          payload: |
+            {
+              "text": "⚠️ EMERGENCY Production deployment for Job Express Bénin",
+              "blocks": [
+                {
+                  "type": "section",
+                  "text": {
+                    "type": "mrkdwn",
+                    "text": "⚠️ *EMERGENCY Production deployment* for Job Express Bénin\n*Version:* ${{ github.event.inputs.version || github.event.release.tag_name }}\n*Commit:* ${{ github.sha }}\n*Deployed by:* ${{ github.actor }}\n\n*This deployment bypassed the normal approval process!*"
+                  }
+                }
+              ]
+            }
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+
+  rollback:
+    name: Rollback on Failure
+    runs-on: ubuntu-latest
+    needs: [deploy-production, emergency-deploy]
+    if: failure()
+    steps:
+      - name: Notify rollback needed
+        if: ${{ secrets.SLACK_WEBHOOK_URL != '' }}
+        uses: slackapi/slack-github-action@v1.24.0
+        with:
+          payload: |
+            {
+              "text": "❌ Production deployment FAILED - Rollback needed",
+              "blocks": [
+                {
+                  "type": "section",
+                  "text": {
+                    "type": "mrkdwn",
+                    "text": "❌ *Production deployment FAILED* for Job Express Bénin\n*Version:* ${{ github.event.inputs.version || github.event.release.tag_name }}\n*Commit:* ${{ github.sha }}\n\nPlease investigate and rollback if necessary."
+                  }
+                }
+              ]
+            }
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+
+      - name: Create rollback issue
+        uses: actions/github-script@v7
+        with:
+          script: |
+            github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: `🚨 ROLLBACK REQUIRED: Production deployment failed - ${{ github.event.inputs.version || github.event.release.tag_name }}`,
+              body: `## Production Deployment Failed\n\n**Version:** ${{ github.event.inputs.version || github.event.release.tag_name }}\n**Commit:** ${{ github.sha }}\n**Workflow:** ${{ github.workflow }}\n**Run:** ${{ github.run_id }}\n\n### Action Required\n1. Investigate the failure in the workflow logs\n2. Determine if rollback is needed\n3. If rollback needed, run the database migration rollback workflow\n4. Re-deploy previous stable version\n\n### Links\n- [Workflow Run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})`
+            })

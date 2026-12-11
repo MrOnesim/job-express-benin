@@ -1,0 +1,33 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "preserve",
+    "strict": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+    "paths": {
+      "@job-express/shared/*": ["packages/shared/src/*"],
+      "@job-express/ui/*": ["packages/ui/src/*"],
+      "@job-express/config/*": ["packages/config/*"],
+      "@job-express/database/*": ["packages/database/src/*"]
+    },
+    "typeRoots": ["./node_modules/@types", "./types"],
+    "plugins": [
+      {
+        "name": "typescript-eslint"
+      }
+    ]
+  },
+  "exclude": ["node_modules", "dist", "build", ".next", "*.config.*"]
+}
