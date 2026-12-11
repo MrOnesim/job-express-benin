@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import {
   handler, ok, notFound, forbidden, conflict, requireSession, parseBody,
 } from "@/lib/api";
+import { assertClaim, claimTransition } from "@/lib/escrow";
 import { disputeSchema } from "@/lib/validators";
 
 /** POST — ouvre un litige (client ou prestataire, séquestre financé). */
@@ -17,15 +18,13 @@ export const POST = handler(
     if (!isParty) throw forbidden("Seules les parties de la mission peuvent ouvrir un litige");
     if (escrow.status !== "FUNDED") throw conflict("Un litige ne peut être ouvert que sur un paiement bloqué");
 
-    const updated = await prisma.escrowAccount.update({
-      where: { id: escrow.id },
-      data: {
-        status: "DISPUTED",
+    assertClaim(
+      await claimTransition(prisma, escrow.id, "FUNDED", "DISPUTED", {
         disputeReason: data.reason,
         disputeDescription: data.description,
-      },
-    });
+      })
+    );
 
-    return ok({ status: updated.status });
+    return ok({ status: "DISPUTED" });
   }
 );

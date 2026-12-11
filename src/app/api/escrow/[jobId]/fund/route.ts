@@ -2,8 +2,8 @@ import { prisma } from "@/lib/prisma";
 import {
   handler, ok, notFound, forbidden, conflict, requireSession, parseBody,
 } from "@/lib/api";
+import { initiateDeposit } from "@/lib/escrow";
 import { fundSchema } from "@/lib/validators";
-import { makeReference } from "@/lib/money";
 import type { Provider } from "@prisma/client";
 
 const USSD_PREFIX: Record<Provider, string> = {
@@ -14,8 +14,9 @@ const USSD_PREFIX: Record<Provider, string> = {
 
 /**
  * POST — initie le blocage des fonds (client uniquement).
- * Simulation d'un appel opérateur : retourne une référence et un code USSD.
- * En production, remplacer par l'API MTN / Moov / Celtiis + webhook signé.
+ * Le débit est IDÉMPOTENT (clé unique `fund:<escrowId>`) : deux appels
+ * concurrents partagent la même référence, jamais deux débits.
+ * En production : remplacer par l'API MTN / Moov / Celtiis + webhook signé.
  */
 export const POST = handler(
   async (req: Request, { params }: { params: { jobId: string } }) => {
@@ -28,37 +29,19 @@ export const POST = handler(
     if (!job.escrow) throw conflict("Sélectionnez d'abord un prestataire");
     if (job.escrow.status !== "CREATED") throw conflict("Ce séquestre n'est plus en attente de financement");
 
-    const pending = await prisma.transaction.findFirst({
-      where: { escrowId: job.escrow.id, status: "PENDING" },
-    });
-    if (pending) {
-      return ok({ reference: pending.reference, ussdCode: null, message: "Paiement déjà initié — validez la réception sur votre téléphone." });
-    }
-
-    const reference = makeReference("ESC");
-
-    await prisma.transaction.create({
-      data: {
-        userId: session.userId,
-        escrowId: job.escrow.id,
-        type: "ESCROW_DEPOSIT",
-        amount: -job.escrow.amount, // débit client
-        provider,
-        status: "PENDING",
-        reference,
-      },
-    });
-
-    // Mise à jour de l'opérateur choisi sur le séquestre
-    await prisma.escrowAccount.update({
-      where: { id: job.escrow.id },
-      data: { provider, reference },
+    const { reference, alreadyPending } = await initiateDeposit({
+      escrowId: job.escrow.id,
+      userId: session.userId,
+      amount: job.escrow.amount,
+      provider,
     });
 
     return ok({
       reference,
-      ussdCode: `${USSD_PREFIX[provider]}4*${job.escrow.amount}#`,
-      message: `Demande envoyée : validez sur votre téléphone ${phone} avec votre code PIN.`,
+      ussdCode: alreadyPending ? null : `${USSD_PREFIX[provider]}4*${job.escrow.amount}#`,
+      message: alreadyPending
+        ? "Paiement déjà initié — validez la réception sur votre téléphone."
+        : `Demande envoyée : validez sur votre téléphone ${phone} avec votre code PIN.`,
     });
   }
 );

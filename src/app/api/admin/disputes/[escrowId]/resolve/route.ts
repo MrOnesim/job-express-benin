@@ -2,12 +2,13 @@ import { prisma } from "@/lib/prisma";
 import {
   handler, ok, notFound, conflict, requireRole, parseBody,
 } from "@/lib/api";
+import { assertClaim, claimTransition } from "@/lib/escrow";
 import { resolveDisputeSchema } from "@/lib/validators";
 
 /**
  * POST — arbitrage d'un litige par un administrateur.
- *  - RELEASE : le prestataire est payé (net, commission prélevée)
- *  - REFUND  : le client est remboursé intégralement
+ * Transition atomique DISPUTED → RELEASED | REFUNDED : une decision ne peut
+ * pas être rendue deux fois, même avec deux admin qui cliquent ensemble.
  */
 export const POST = handler(
   async (req: Request, { params }: { params: { escrowId: string } }) => {
@@ -19,76 +20,61 @@ export const POST = handler(
     if (escrow.status !== "DISPUTED") throw conflict("Ce séquestre n'est pas en litige");
 
     const resolutionSuffix = note ? `\n\n[Arbitrage] ${note}` : "";
+    const description = (escrow.disputeDescription ?? "") + resolutionSuffix;
+    const finalStatus = outcome === "RELEASE" ? "RELEASED" : "REFUNDED";
 
-    if (outcome === "RELEASE") {
-      await prisma.$transaction([
-        prisma.transaction.create({
-          data: {
-            userId: escrow.workerId,
-            escrowId: escrow.id,
-            type: "ESCROW_RELEASE",
-            amount: escrow.workerAmount,
-            provider: escrow.provider,
-            status: "COMPLETED",
-            reference: escrow.reference,
-          },
-        }),
-        prisma.transaction.create({
+    await prisma.$transaction(async (tx) => {
+      assertClaim(
+        await claimTransition(tx, escrow.id, "DISPUTED", finalStatus, {
+          ...(outcome === "RELEASE" ? { releasedAt: new Date() } : { refundedAt: new Date() }),
+          disputeResolvedBy: session.userId,
+          disputeDescription: description,
+        })
+      );
+
+      if (outcome === "RELEASE") {
+        await tx.transaction.createMany({
+          data: [
+            {
+              userId: escrow.workerId,
+              escrowId: escrow.id,
+              type: "ESCROW_RELEASE",
+              amount: escrow.workerAmount,
+              provider: escrow.provider,
+              status: "COMPLETED",
+              reference: escrow.reference,
+            },
+            {
+              userId: escrow.clientId,
+              escrowId: escrow.id,
+              type: "PLATFORM_FEE",
+              amount: escrow.fee,
+              provider: escrow.provider,
+              status: "COMPLETED",
+              reference: escrow.reference,
+            },
+          ],
+        });
+      } else {
+        await tx.transaction.create({
           data: {
             userId: escrow.clientId,
             escrowId: escrow.id,
-            type: "PLATFORM_FEE",
-            amount: escrow.fee,
+            type: "ESCROW_REFUND",
+            amount: escrow.amount,
             provider: escrow.provider,
             status: "COMPLETED",
             reference: escrow.reference,
           },
-        }),
-        prisma.escrowAccount.update({
-          where: { id: escrow.id },
-          data: {
-            status: "RELEASED",
-            releasedAt: new Date(),
-            disputeResolvedBy: session.userId,
-            disputeDescription: (escrow.disputeDescription ?? "") + resolutionSuffix,
-          },
-        }),
-        prisma.job.update({
-          where: { id: escrow.jobId },
-          data: { status: "COMPLETED" },
-        }),
-      ]);
-      return ok({ status: "RELEASED" });
-    }
+        });
+      }
 
-    // REFUND
-    await prisma.$transaction([
-      prisma.transaction.create({
-        data: {
-          userId: escrow.clientId,
-          escrowId: escrow.id,
-          type: "ESCROW_REFUND",
-          amount: escrow.amount,
-          provider: escrow.provider,
-          status: "COMPLETED",
-          reference: escrow.reference,
-        },
-      }),
-      prisma.escrowAccount.update({
-        where: { id: escrow.id },
-        data: {
-          status: "REFUNDED",
-          refundedAt: new Date(),
-          disputeResolvedBy: session.userId,
-          disputeDescription: (escrow.disputeDescription ?? "") + resolutionSuffix,
-        },
-      }),
-      prisma.job.update({
+      await tx.job.update({
         where: { id: escrow.jobId },
-        data: { status: "CLOSED" },
-      }),
-    ]);
+        data: { status: outcome === "RELEASE" ? "COMPLETED" : "CLOSED" },
+      });
+    });
 
-    return ok({ status: "REFUNDED" });
+    return ok({ status: finalStatus });
   }
 );

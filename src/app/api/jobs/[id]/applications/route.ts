@@ -7,10 +7,8 @@ import { applySchema } from "@/lib/validators";
 /** POST — postuler à une annonce (candidats / prestataires). */
 export const POST = handler(
   async (req: Request, { params }: { params: { id: string } }) => {
+    // Plateforme unifiée : tout compte actif peut postuler (hors auteur de l'annonce).
     const session = await requireSession();
-    if (session.role !== "CANDIDATE") {
-      throw forbidden("Seuls les comptes candidat / prestataire peuvent postuler");
-    }
 
     const data = await parseBody(req, applySchema);
 

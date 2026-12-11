@@ -7,11 +7,11 @@ import {
   LayoutDashboard,
   PlusCircle,
 } from "lucide-react";
-import { getSession } from "@/lib/auth";
+import { getActiveSession } from "@/lib/api";
 import { clsx } from "@/lib/clsx";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const session = await getSession();
+  const session = await getActiveSession();
   if (!session) redirect("/login?next=/dashboard");
 
   const isEmployer = session.role === "EMPLOYER" || session.role === "ADMIN";

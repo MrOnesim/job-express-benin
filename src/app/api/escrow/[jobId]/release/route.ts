@@ -2,10 +2,12 @@ import { prisma } from "@/lib/prisma";
 import {
   handler, ok, notFound, forbidden, conflict, requireSession,
 } from "@/lib/api";
+import { assertClaim, claimTransition } from "@/lib/escrow";
 
 /**
  * POST — libère les fonds au prestataire (validation client).
- * Enregistre : paiement prestataire (net) + commission plateforme.
+ * Transition atomique FUNDED → RELEASED : un double-clic ne peut pas
+ * créer deux fois les écritures de paiement et de commission.
  */
 export const POST = handler(
   async (_req: Request, { params }: { params: { jobId: string } }) => {
@@ -16,38 +18,37 @@ export const POST = handler(
     if (escrow.clientId !== session.userId) throw forbidden("Seul le client peut valider le travail");
     if (escrow.status !== "FUNDED") throw conflict("Le séquestre doit être financé pour être libéré");
 
-    await prisma.$transaction([
-      prisma.transaction.create({
-        data: {
-          userId: escrow.workerId,
-          escrowId: escrow.id,
-          type: "ESCROW_RELEASE",
-          amount: escrow.workerAmount, // crédit prestataire
-          provider: escrow.provider,
-          status: "COMPLETED",
-          reference: escrow.reference,
-        },
-      }),
-      prisma.transaction.create({
-        data: {
-          userId: escrow.clientId,
-          escrowId: escrow.id,
-          type: "PLATFORM_FEE",
-          amount: escrow.fee,
-          provider: escrow.provider,
-          status: "COMPLETED",
-          reference: escrow.reference,
-        },
-      }),
-      prisma.escrowAccount.update({
-        where: { id: escrow.id },
-        data: { status: "RELEASED", releasedAt: new Date() },
-      }),
-      prisma.job.update({
+    await prisma.$transaction(async (tx) => {
+      assertClaim(
+        await claimTransition(tx, escrow.id, "FUNDED", "RELEASED", { releasedAt: new Date() })
+      );
+      await tx.transaction.createMany({
+        data: [
+          {
+            userId: escrow.workerId,
+            escrowId: escrow.id,
+            type: "ESCROW_RELEASE",
+            amount: escrow.workerAmount, // crédit prestataire
+            provider: escrow.provider,
+            status: "COMPLETED",
+            reference: escrow.reference,
+          },
+          {
+            userId: escrow.clientId,
+            escrowId: escrow.id,
+            type: "PLATFORM_FEE",
+            amount: escrow.fee,
+            provider: escrow.provider,
+            status: "COMPLETED",
+            reference: escrow.reference,
+          },
+        ],
+      });
+      await tx.job.update({
         where: { id: escrow.jobId },
         data: { status: "COMPLETED" },
-      }),
-    ]);
+      });
+    });
 
     return ok({ status: "RELEASED", workerAmount: escrow.workerAmount });
   }

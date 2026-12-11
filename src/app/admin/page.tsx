@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CheckCheck } from "lucide-react";
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/auth";
+import { getActiveSession } from "@/lib/api";
 import { formatFcfa } from "@/lib/money";
 import {
   APPLICATION_STATUS_LABEL,
@@ -18,7 +18,7 @@ import { DisputeResolution } from "@/components/admin/dispute-resolution";
 export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
-  const session = await getSession();
+  const session = await getActiveSession();
   if (!session) redirect("/login?next=/admin");
   if (session.role !== "ADMIN") redirect("/dashboard");
 

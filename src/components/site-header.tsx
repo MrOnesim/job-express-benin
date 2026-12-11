@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { BriefcaseBusiness, LayoutDashboard, LogIn, PlusCircle, ShieldCheck } from "lucide-react";
-import { getSession } from "@/lib/auth";
+import { getActiveSession } from "@/lib/api";
 import { ButtonLink } from "@/components/ui";
 import { LogoutButton } from "@/components/logout-button";
 
 export async function SiteHeader() {
-  const session = await getSession();
+  const session = await getActiveSession();
 
   return (
     <header className="sticky top-0 z-40 border-b border-stone-200/80 bg-white/90 backdrop-blur">

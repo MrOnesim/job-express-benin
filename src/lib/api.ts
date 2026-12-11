@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { ZodError, type ZodSchema } from "zod";
+import { prisma } from "@/lib/prisma";
 import { getSession, type SessionPayload } from "@/lib/auth";
 
 /** Réponse d'erreur normalisée. */
@@ -46,10 +47,29 @@ export const forbidden = (m = "Accès refusé") => new ApiError(403, m);
 export const notFound = (m = "Ressource introuvable") => new ApiError(404, m);
 export const conflict = (m: string) => new ApiError(409, m);
 
-/** Exige une session valide, sinon lève 401. */
-export async function requireSession(): Promise<SessionPayload> {
+/**
+ * Session active = JWT valide + compte toujours existant et non banni.
+ * Le rôle est relu en base : un JWT signé ne garantit pas un rôle à jour.
+ * Côté serveur, c'est LA source de vérité à utiliser (le middleware Edge ne
+ * fait qu'un filtre grossier avant d'atteindre les pages).
+ */
+export async function getActiveSession(): Promise<SessionPayload | null> {
   const session = await getSession();
-  if (!session) throw unauthorized();
+  if (!session) return null;
+
+  const user = await prisma.user.findUnique({
+    where: { id: session.userId },
+    select: { role: true, isBanned: true },
+  });
+  if (!user || user.isBanned) return null;
+
+  return { ...session, role: user.role };
+}
+
+/** Exige une session valide et active, sinon lève 401. */
+export async function requireSession(): Promise<SessionPayload> {
+  const session = await getActiveSession();
+  if (!session) throw unauthorized("Session invalide ou compte suspendu");
   return session;
 }
 

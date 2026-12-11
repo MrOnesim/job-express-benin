@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Card } from "@/components/ui";
 import { RegisterForm } from "@/components/forms/register-form";
@@ -16,7 +17,9 @@ export default function RegisterPage() {
           Gratuit. Un numéro béninois valide est requis pour les paiements mobile money.
         </p>
         <div className="mt-6">
-          <RegisterForm />
+          <Suspense fallback={<p className="text-sm text-stone-400">Chargement du formulaire…</p>}>
+            <RegisterForm />
+          </Suspense>
         </div>
         <p className="mt-6 text-center text-sm text-stone-500">
           Déjà inscrit ?{" "}

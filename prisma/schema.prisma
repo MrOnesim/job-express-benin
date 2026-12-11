@@ -230,6 +230,8 @@ model Transaction {
   provider   Provider?
   status     TxStatus  @default(PENDING)
   reference  String?
+  // Clé d'idempotence : un seul débit par séquestre, même en cas d'appels concurrents.
+  idempotencyKey String? @unique
   createdAt  DateTime  @default(now())
 
   @@index([userId])

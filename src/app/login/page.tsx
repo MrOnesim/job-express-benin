@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Card } from "@/components/ui";
 import { LoginForm } from "@/components/forms/login-form";
@@ -16,7 +17,9 @@ export default function LoginPage() {
           Connectez-vous pour gérer vos candidatures, missions et paiements.
         </p>
         <div className="mt-6">
-          <LoginForm />
+          <Suspense fallback={<p className="text-sm text-stone-400">Chargement du formulaire…</p>}>
+            <LoginForm />
+          </Suspense>
         </div>
         <p className="mt-6 text-center text-sm text-stone-500">
           Pas encore de compte ?{" "}

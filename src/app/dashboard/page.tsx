@@ -5,14 +5,13 @@ import { requireSession } from "@/lib/api";
 import { formatFcfa } from "@/lib/money";
 import { APPLICATION_STATUS_LABEL, JOB_TYPE_LABEL, timeAgo } from "@/lib/labels";
 import { Badge, ButtonLink, Card, EmptyState, SectionTitle } from "@/components/ui";
-import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
 export default async function DashboardHome() {
   const session = await requireSession();
 
-  const [myJobs, myApplications, escrowsAsClient, escrowsAsWorker, earnings] = await Promise.all([
+  const [myJobs, myApplications, escrowsAsClient, escrowsAsWorker, earnings, jobsTotal, applicationsTotal] = await Promise.all([
     prisma.job.findMany({
       where: { authorId: session.userId },
       orderBy: { createdAt: "desc" },
@@ -41,6 +40,9 @@ export default async function DashboardHome() {
       where: { userId: session.userId, type: "ESCROW_RELEASE", status: "COMPLETED" },
       _sum: { amount: true },
     }),
+    // Les listes ci-dessus sont tronquées : les KPI doivent compter en base.
+    prisma.job.count({ where: { authorId: session.userId } }),
+    prisma.application.count({ where: { userId: session.userId } }),
   ]);
 
   const pendingFunding = escrowsAsClient.filter((e) => e.status === "CREATED").length;
@@ -62,12 +64,12 @@ export default async function DashboardHome() {
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Card className="p-5">
           <FileStack className="h-5 w-5 text-brand-600" />
-          <p className="mt-3 text-2xl font-extrabold">{myJobs.length}</p>
+          <p className="mt-3 text-2xl font-extrabold">{jobsTotal}</p>
           <p className="text-xs text-stone-500">Annonces publiées</p>
         </Card>
         <Card className="p-5">
           <Send className="h-5 w-5 text-brand-600" />
-          <p className="mt-3 text-2xl font-extrabold">{myApplications.length}</p>
+          <p className="mt-3 text-2xl font-extrabold">{applicationsTotal}</p>
           <p className="text-xs text-stone-500">Candidatures envoyées</p>
         </Card>
         <Card className="p-5">

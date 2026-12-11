@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import type { Metadata } from "next";
 import {
   BadgeCheck,
   Banknote,
@@ -12,7 +13,7 @@ import {
   Users,
 } from "lucide-react";
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/auth";
+import { getActiveSession } from "@/lib/api";
 import { CategoryIcon } from "@/components/category-icon";
 import { formatFcfa, formatSalary } from "@/lib/money";
 import {
@@ -32,6 +33,31 @@ import { ViewTracker } from "@/components/view-tracker";
 
 export const dynamic = "force-dynamic";
 
+/** Chaque annonce a son propre titre / description / OpenGraph. */
+export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
+  const job = await prisma.job.findUnique({
+    where: { slug: params.slug },
+    select: { title: true, description: true, type: true, city: true, salaryMin: true, budget: true },
+  });
+
+  if (!job) return { title: "Annonce introuvable" };
+
+  const description = job.description.replace(/\s+/g, " ").slice(0, 160).trim();
+  const salary = job.type === "MISSION"
+    ? `${formatFcfa(job.budget ?? 0)} de budget`
+    : formatSalary(job.salaryMin, null);
+
+  return {
+    title: `${job.title} — ${job.city}`,
+    description,
+    openGraph: {
+      title: `${job.title} — ${job.city} | Job Express Bénin`,
+      description: `${description} · ${salary}`,
+      type: "article",
+    },
+  };
+}
+
 export default async function JobDetailPage({ params }: { params: { slug: string } }) {
   const job = await prisma.job.findUnique({
     where: { slug: params.slug },
@@ -45,7 +71,7 @@ export default async function JobDetailPage({ params }: { params: { slug: string
 
   if (!job || job.status === "CLOSED") notFound();
 
-  const session = await getSession();
+  const session = await getActiveSession();
   const isAuthor = session?.userId === job.authorId;
 
   let myApplication: { status: string; id: string } | null = null;
